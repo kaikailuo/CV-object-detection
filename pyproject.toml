@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools==80.9.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "cv-object-detection"
+version = "0.1.0"
+description = "Traditional computer vision course project foundation (dummy detection only)"
+requires-python = ">=3.11,<3.14"
+dependencies = ["numpy==2.2.6", "opencv-python==4.12.0.88"]
+
+[project.optional-dependencies]
+dev = ["pytest==8.4.2", "ruff==0.14.6"]
+
+[project.scripts]
+cv-dummy-demo = "cv_object_detection.demo:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["sample: optional integration test using the extracted VOC sample"]
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
