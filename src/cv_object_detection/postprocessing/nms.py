@@ -186,7 +186,11 @@ def weighted_box_cluster_nms(
 
 
 class ClassAwareNMSPostprocessor:
-    """实现 ``Postprocessor`` 协议的类别与检测器隔离 NMS 后处理器。"""
+    """同类别、检测器及分数语义内执行 NMS。
+
+    score_threshold 对所有输入生效；多检测器 Pipeline 应通过
+    DetectorPostprocessor 将此策略仅路由到适用的检测器。
+    """
 
     def __init__(
         self,
@@ -212,7 +216,7 @@ class ClassAwareNMSPostprocessor:
             det.bbox.validate_bounds(width, height)
 
         unscored: list[Detection] = []
-        grouped: dict[tuple[str, str], list[Detection]] = defaultdict(list)
+        grouped: dict[tuple[str, str, str], list[Detection]] = defaultdict(list)
 
         for det in detections:
             if det.score is None:
@@ -220,7 +224,7 @@ class ClassAwareNMSPostprocessor:
                 continue
             if self.score_threshold is not None and det.score < self.score_threshold:
                 continue
-            grouped[(det.class_name, det.detector_id)].append(det)
+            grouped[(det.class_name, det.detector_id, det.score_type)].append(det)
 
         outputs: list[Detection] = []
         for group_dets in grouped.values():

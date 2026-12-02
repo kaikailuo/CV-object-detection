@@ -15,7 +15,6 @@ from collections import Counter
 from pathlib import Path
 
 import cv2
-import numpy as np
 
 from cv_object_detection.core.models import FrameResult
 from cv_object_detection.datasets.inria_person import (
@@ -23,128 +22,17 @@ from cv_object_detection.datasets.inria_person import (
     read_inria_image,
 )
 from cv_object_detection.detection.manager import DetectionManager
-from cv_object_detection.detection.third_party.hog_svm_pedestrian import (
-    HogSvmPedestrianConfig,
-    HogSvmPedestrianDetector,
-    create_opencv_default_baseline_config,
+from cv_object_detection.detection.pedestrian_presets import (
+    PEDESTRIAN_PRESETS,
+    build_preset_detector_and_postprocessor,
 )
 from cv_object_detection.pipeline.runner import PipelineRunner
-from cv_object_detection.postprocessing.nms import ClassAwareNMSPostprocessor
-from cv_object_detection.postprocessing.results import ValidateResults
 from cv_object_detection.preprocessing.third_party.gaussian import GaussianBlur
 from cv_object_detection.sources.opencv_source import OpenCVVideoSource
 from cv_object_detection.visualization.opencv_renderer import OpenCVRenderer
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 logger = logging.getLogger(__name__)
-
-
-def _load_margins_if_exists(models_dir: Path) -> tuple[float, float, float, float]:
-    """加载训练集标定紧致框收缩参数；若尚无标定文件则返回几何默认先验。"""
-    calib_path = models_dir / "train_box_calibration.npz"
-    if calib_path.is_file():
-        with np.load(calib_path) as data:
-            return (
-                float(np.asarray(data["shrink_left"]).item()),
-                float(np.asarray(data["shrink_right"]).item()),
-                float(np.asarray(data["shrink_top"]).item()),
-                float(np.asarray(data["shrink_bottom"]).item()),
-            )
-    return (0.20, 0.20, 0.08, 0.12)
-
-
-def build_preset_detector_and_postprocessor(
-    preset: str, models_dir: Path
-) -> tuple[HogSvmPedestrianDetector, object]:
-    """根据预设档位构造行人检测器与对应后处理器。"""
-    if preset == "baseline":
-        detector = HogSvmPedestrianDetector(
-            create_opencv_default_baseline_config(detector_id="pedestrian_v0_baseline")
-        )
-        return detector, ValidateResults()
-
-    s_left, s_right, s_top, s_bottom = _load_margins_if_exists(models_dir)
-    v3_path = models_dir / "inria_hnm_linear_svm.npz"
-    v4_path = models_dir / "inria_stage2_multifeature_svm.npz"
-
-    if preset == "hnm_single_stage":
-        cfg = HogSvmPedestrianConfig(
-            detector_id="pedestrian_v3_hnm",
-            model_source="custom_linear_svm" if v3_path.is_file() else "opencv_default",
-            weights_path=v3_path if v3_path.is_file() else None,
-            win_stride=(8, 8),
-            padding=(8, 8),
-            scale=1.03,
-            hit_threshold=-0.2,
-            final_threshold=0.0,
-            preprocess_mode="gaussian",
-            border_pad_ratio=0.06,
-            shrink_left=s_left,
-            shrink_right=s_right,
-            shrink_top=s_top,
-            shrink_bottom=s_bottom,
-            nms_method="weighted_cluster",
-            nms_iou_threshold=0.45,
-        )
-        return HogSvmPedestrianDetector(cfg), ClassAwareNMSPostprocessor(
-            method="weighted_cluster", iou_threshold=0.45, score_threshold=0.0
-        )
-
-    if preset == "two_stage_best":
-        alpha = 0.5
-        if v4_path.is_file():
-            with np.load(v4_path) as data:
-                alpha = float(np.asarray(data["recommended_alpha"]).item())
-        cfg = HogSvmPedestrianConfig(
-            detector_id="pedestrian_v4_twostage",
-            model_source="custom_linear_svm" if v3_path.is_file() else "opencv_default",
-            weights_path=v3_path if v3_path.is_file() else None,
-            win_stride=(8, 8),
-            padding=(8, 8),
-            scale=1.03,
-            hit_threshold=-0.4,
-            final_threshold=0.0,
-            preprocess_mode="gaussian",
-            border_pad_ratio=0.06,
-            shrink_left=s_left,
-            shrink_right=s_right,
-            shrink_top=s_top,
-            shrink_bottom=s_bottom,
-            nms_method="weighted_cluster",
-            nms_iou_threshold=0.45,
-            stage2_verifier_path=v4_path if v4_path.is_file() else None,
-            stage2_alpha=alpha,
-            stage2_min_score=0.0,
-        )
-        return HogSvmPedestrianDetector(cfg), ClassAwareNMSPostprocessor(
-            method="weighted_cluster", iou_threshold=0.45, score_threshold=0.0
-        )
-
-    if preset == "realtime_fast":
-        cfg = HogSvmPedestrianConfig(
-            detector_id="pedestrian_v5_realtime",
-            model_source="custom_linear_svm" if v3_path.is_file() else "opencv_default",
-            weights_path=v3_path if v3_path.is_file() else None,
-            win_stride=(8, 8),
-            padding=(8, 8),
-            scale=1.05,
-            hit_threshold=0.0,
-            final_threshold=0.0,
-            preprocess_mode="gaussian",
-            max_image_width=640,
-            border_pad_ratio=0.04,
-            shrink_left=s_left,
-            shrink_right=s_right,
-            shrink_top=s_top,
-            shrink_bottom=s_bottom,
-            nms_method="weighted_cluster",
-            nms_iou_threshold=0.45,
-        )
-        return HogSvmPedestrianDetector(cfg), ClassAwareNMSPostprocessor(
-            method="weighted_cluster", iou_threshold=0.45, score_threshold=0.0
-        )
-
-    raise ValueError(f"未知预设档位：{preset!r}")
 
 
 def build_inria_demo_video(dataset_root: Path, output_video: Path, *, num_frames: int = 12) -> Path:
@@ -182,7 +70,7 @@ def main() -> None:
     )
     parser.add_argument(
         "--preset",
-        choices=("baseline", "hnm_single_stage", "two_stage_best", "realtime_fast"),
+        choices=PEDESTRIAN_PRESETS,
         default="hnm_single_stage",
         help="检测器配置预设档位",
     )
@@ -234,7 +122,7 @@ def main() -> None:
         OpenCVVideoSource(source_input),
         manager,
         preprocessors=preprocessing,
-        postprocessor=postprocessor,  # type: ignore[arg-type]
+        postprocessor=postprocessor,
         renderer=OpenCVRenderer(args.output, display=args.display),
     )
 

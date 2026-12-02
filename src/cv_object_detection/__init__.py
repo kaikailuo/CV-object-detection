@@ -1,1 +1,1 @@
-"""Traditional vision pipeline with third-party face detection adapters."""
+"""Traditional face/person detection adapters and a shared synchronous video pipeline."""
