@@ -14,3 +14,5 @@ htmlcov/
 data/raw/*
 data/samples/*
 data/processed/*
+todo.md
+assets/
