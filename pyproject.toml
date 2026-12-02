@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "cv-object-detection"
 version = "0.1.0"
-description = "Traditional computer vision course project foundation (dummy detection only)"
+description = "Traditional computer vision pipeline with OpenCV Haar and optional IPOL face detection"
 requires-python = ">=3.11,<3.14"
 dependencies = ["numpy==2.2.6", "opencv-python==4.12.0.88"]
 

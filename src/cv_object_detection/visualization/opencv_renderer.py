@@ -5,6 +5,7 @@ import cv2
 import numpy as np
 
 from cv_object_detection.core.models import BoundingBox, FrameResult, Image
+from cv_object_detection.visualization.video_writer import OpenCVVideoWriter
 
 
 def draw_box(image: Image, bbox: BoundingBox, label: str) -> None:
@@ -33,15 +34,23 @@ def write_image(path: Path, image: Image) -> None:
 
 
 class OpenCVRenderer:
-    """Simple file output and optional OpenCV window, independent of any detector."""
+    """Image/video output and optional OpenCV window, independent of any detector."""
 
-    def __init__(self, output_dir: Path | None = None, *, display: bool = False) -> None:
-        if output_dir is None and not display:
-            raise ValueError("Choose output_dir or display")
+    def __init__(
+        self,
+        output_dir: Path | None = None,
+        *,
+        display: bool = False,
+        video_path: Path | None = None,
+        video_fps: float = 30.0,
+    ) -> None:
+        if output_dir is None and video_path is None and not display:
+            raise ValueError("Choose output_dir, video_path or display")
         self.output_dir = output_dir
         self.display = display
         self._window_open = False
         self._window_name = "Course pipeline - q to stop"
+        self._video = OpenCVVideoWriter(video_path, video_fps) if video_path is not None else None
 
     def render(self, result: FrameResult) -> bool:
         image = result.frame.image.copy()
@@ -65,6 +74,8 @@ class OpenCVRenderer:
         )
         if self.output_dir is not None:
             write_image(self.output_dir / f"frame_{result.frame.frame_index:06d}.jpg", image)
+        if self._video is not None:
+            self._video.write(image)
         if self.display:
             self._window_open = True
             cv2.imshow(self._window_name, image)
@@ -72,6 +83,10 @@ class OpenCVRenderer:
         return True
 
     def close(self) -> None:
-        if self._window_open:
-            self._window_open = False
-            cv2.destroyWindow(self._window_name)
+        try:
+            if self._video is not None:
+                self._video.close()
+        finally:
+            if self._window_open:
+                self._window_open = False
+                cv2.destroyWindow(self._window_name)

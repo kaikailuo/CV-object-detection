@@ -1,1 +1,1 @@
-"""Course project infrastructure; no real detection algorithms are implemented."""
+"""Traditional vision pipeline with third-party face detection adapters."""
