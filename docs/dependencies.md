@@ -7,7 +7,7 @@
 | 库 | 固定版本 | 来源 | 许可证 | 本项目使用 |
 |---|---|---|---|---|
 | NumPy | 2.2.6 | https://github.com/numpy/numpy | BSD-3-Clause；wheel 附带依赖条款见其 LICENSE | 图像数组、类型与测试数据 |
-| opencv-python | 4.12.0.88（OpenCV 4.12.0） | https://github.com/opencv/opencv-python 、https://github.com/opencv/opencv | Python 打包层 MIT，OpenCV Apache-2.0，二进制第三方组件另有条款 | sources 解码、GaussianBlur、绘图、图片/视频编码和简单窗口 |
+| opencv-python | 4.12.0.88（OpenCV 4.12.0） | https://github.com/opencv/opencv-python 、https://github.com/opencv/opencv | Python 打包层 MIT，OpenCV Apache-2.0，二进制第三方组件另有条款 | sources 解码、GaussianBlur、绘图、图片/视频编码（含带框录像、序列合成）和简单窗口 |
 | pytest | 8.4.2 | https://github.com/pytest-dev/pytest | MIT | 单元及集成测试 |
 | Ruff | 0.14.6 | https://github.com/astral-sh/ruff | MIT | 静态检查、格式化 |
 | setuptools | 80.9.0 | https://github.com/pypa/setuptools | MIT | src 包发现、可编辑安装与构建 |
@@ -20,5 +20,17 @@ Pygments 2.21.0（BSD-2-Clause）。具体条款以安装包内的许可证文�
 本项目编写的是数据协议、适配封装、调度、坐标转换、数据准备、渲染组织和测试。
 解码、滤波和绘制由上述第三方库完成，不称为自研底层算法。
 DummyDetector 是自编测试替身，不是学习模型，也不代表任何检测论文的复现。
-当前无模型文件、模型训练和真实检测第三方实现；未来接入时须补充模型来源及授权。
+成员 A 新增以下第三方检测适配，无新增 Python 依赖，不进行模型训练：
+
+| 来源 | 固定来源/版本 | 使用范围与许可 |
+|---|---|---|
+| OpenCV Haar XML | opencv-python 4.12.0.88 自带 `haarcascade_frontalface_default.xml` | 模型由 Rainer Lienhart 创建；文件头 Intel Open Source Computer Vision Library 许可需保留，不能只套用 OpenCV 主库许可证；运行时记录 SHA256 |
+| Wang IPOL 2014/104 | 官方 `vj_20140328.tar.gz` | 原生检测及嵌入 `Detector.cpp` 模型；源码 GPL-3.0-or-later，io_png 等保留自身声明 |
+| Eigen | 官方 3.2.1 归档 | IPOL 原生构建头文件；主要为 MPL-2.0，具体文件以自身头部为准；构建保留 COPYING 文件 |
+| libpng | 本机 1.6.39 头文件及 Anaconda DLL | IPOL PNG I/O；libpng 许可证，依赖 zlib 等原生运行库；库文件哈希写入 build.json |
+| GCC/G++ | 本机 MSYS2 UCRT64 15.2.0 | 仅原生构建工具，无 OpenMP；实际命令及警告保留 |
+
+IPOL、Eigen、模型和二进制不纳入 Git，构建使用的官方归档与哈希见 `face_baseline.md`
+和 `face_validation.md`。本机复用已安装的编译器与 libpng，没有安装系统服务或改动 PATH。
+OpenCV 输出原始 levelWeights，不解释成概率。IPOL 适配器不伪造评分。
 数据来源和引用另见 `data/README.md`。本仓库自身许可证沿用原状态：尚未确定。

@@ -1,5 +1,13 @@
 # 数据目录与 VOC 联调样本
 
+成员 A 新增 MIT+CMU 正面人脸数据：原包和官方特征点页保存在 `raw/mit_cmu/`，
+原始 GIF、无损 PNG、派生框和 manifest 保存在 `processed/mit_cmu/`。
+IPOL 源码/Eigen 归档在 `raw/ipol/`，本地构建在 `processed/ipol_face/`。
+这些内容均被忽略，不提交到 Git。步骤见 `docs/face_baseline.md`；
+特征点派生框未经人工审核，使用与评价限制见 `docs/mit_cmu_protocol.md`。
+
+以下为原有 VOC 联调样本说明与历史结果，不能代替人脸测试标注。
+
 - `raw/`：人工放置的原始数据包，当前为 `VOCtrainval_06-Nov-2007.tar`。
 - `samples/voc2007/`：选择性提取的 30 个 JPEG、30 个原始 XML 和 manifest.json。
 - `processed/`：Ground Truth 预览、样本幻灯片视频、Dummy 演示输出。

@@ -1,7 +1,8 @@
 # 模块契约（基础仓库 v0.1）
 
 以 `core/models.py` 的类型和测试为可执行契约；本文件补充语义。
-不改变 `PROJECT_SPEC_V1.md` 的传统视觉方向。真实算法、Web 展示和跨检测器融合尚未实现。
+不改变 `PROJECT_SPEC_V1.md` 的传统视觉方向。已接入 OpenCV Haar 和可选 IPOL 人脸适配器；
+Web 展示和跨检测器融合尚未实现。人脸实验边界见 `face_baseline.md`。
 
 ## 图像与坐标
 
@@ -52,6 +53,13 @@ Ground Truth 不伪装成 Detection，无 detector_id 和预测分数。XML 原�
 接口采用轻量 `typing.Protocol`，可用实现同名方法的测试替身，不要求继承复杂基类。
 构造函数接收配置，`load()` 不负责读取全局配置文件；CLI 是当前参数入口。
 
+OpenCVRenderer 增加兼容的关键字构造参数 `video_path=None, video_fps=30.0`；
+原有 output_dir/display 调用不变，Renderer 协议和 FrameResult 不变。
+视频写入发生在渲染阶段，使用画框后的副本；close 释放编码器与窗口。
+编码使用现有 OpenCV，MP4 为 mp4v、AVI 为 MJPG，不引入新依赖。
+固定播放 FPS 独立于源 timestamp、processing FPS 和主循环吞吐；不重采样、不录音。
+每个处理帧编码一次；右侧/底部不足偶数尺寸时补黑边，避免编码器裁掉原始像素。
+
 ## 两级预处理与扩展
 
 公共预处理默认空。当前可选 GaussianBlur 保留 BGR 和尺寸，未证明会提高检测效果。
@@ -64,8 +72,8 @@ Ground Truth 不伪装成 Detection，无 detector_id 和预测分数。XML 原�
 便于 `set_enabled(id, bool)` 在帧间启停；当前启停仅控制调度，不卸载模型。
 detect 返回结果来源必须与注册 ID 一致。允许一个检测器输出多类、多个检测器输出同类。
 
-第三方检测器未来置于 `detection/third_party/`，自研位置是 `detection/custom/`，
-二者实现同一协议；当前不建立空第三方算法文件。预处理采用对应的独立实现区域。
+第三方检测器置于 `detection/third_party/`，自研位置是 `detection/custom/`，
+二者实现同一协议。预处理采用对应的独立实现区域。
 默认后处理保留重叠框及其来源，不默认按不可比分数做 NMS。
 
 ## 生命周期、异常和计时

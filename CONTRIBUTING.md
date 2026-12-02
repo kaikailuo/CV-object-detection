@@ -1,7 +1,8 @@
 # 协作开发约定
 
 先阅读 `AGENTS.md`、`docs/PROJECT_SPEC_V1.md` 与 `docs/module_contracts.md`。
-本阶段只提供工程骨架和 DummyDetector；禁止深度学习，真实传统算法另行接入。
+现已扩展 OpenCV Haar 人脸基线及可选 IPOL 子进程适配器；禁止深度学习。
+DummyDetector 继续用于测试；人脸数据、构建与评价步骤见 `docs/face_baseline.md`。
 
 - Python 包、文件、函数和变量采用英文 `snake_case`，类采用 `PascalCase`。
   公共协议使用类型标注；文档优先解释坐标、评分、资源所有权和设计理由。
