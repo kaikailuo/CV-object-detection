@@ -1,7 +1,7 @@
-# 模块契约（基础仓库 v0.1）
+# 模块契约（初步多类别集成）
 
 以 `core/models.py` 的类型和测试为可执行契约；本文件补充语义。
-不改变 `PROJECT_SPEC_V1.md` 的传统视觉方向。已接入 OpenCV Haar 和可选 IPOL 人脸适配器；
+不改变 `PROJECT_SPEC_V1.md` 的传统视觉方向。已接入 OpenCV Haar、HOG-SVM 行人及离线 IPOL 人脸适配器；
 Web 展示和跨检测器融合尚未实现。人脸实验边界见 `face_baseline.md`。
 
 ## 图像与坐标
@@ -75,6 +75,13 @@ detect 返回结果来源必须与注册 ID 一致。允许一个检测器输出
 第三方检测器置于 `detection/third_party/`，自研位置是 `detection/custom/`，
 二者实现同一协议。预处理采用对应的独立实现区域。
 默认后处理保留重叠框及其来源，不默认按不可比分数做 NMS。
+
+统一入口使用 `DetectorPostprocessor(policies: Mapping[str, Postprocessor])`：
+先验框，再按首次出现顺序分组，将每个检测器的结果交给对应策略；未配置的检测器原样保留。
+策略不得改变 detector_id，输出再次验框。行人 score_threshold 不会作用于 Haar 的负 level weight。
+`ClassAwareNMSPostprocessor` 在 `(class_name, detector_id, score_type)` 组内抑制；
+其单个 score_threshold 仍作用于全部输入，因此必须通过路由限制到适用检测器。
+统一入口没有跨类别或跨检测器融合。公共数据类、Manager 和 Runner 签名均未修改。
 
 ## 生命周期、异常和计时
 

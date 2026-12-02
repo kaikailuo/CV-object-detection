@@ -7,7 +7,7 @@
 | 库 | 固定版本 | 来源 | 许可证 | 本项目使用 |
 |---|---|---|---|---|
 | NumPy | 2.2.6 | https://github.com/numpy/numpy | BSD-3-Clause；wheel 附带依赖条款见其 LICENSE | 图像数组、类型与测试数据 |
-| opencv-python | 4.12.0.88（OpenCV 4.12.0） | https://github.com/opencv/opencv-python 、https://github.com/opencv/opencv | Python 打包层 MIT，OpenCV Apache-2.0，二进制第三方组件另有条款 | sources 解码、GaussianBlur、绘图、图片/视频编码（含带框录像、序列合成）和简单窗口 |
+| opencv-python | 4.12.0.88（OpenCV 4.12.0） | https://github.com/opencv/opencv-python 、https://github.com/opencv/opencv | Python 打包层 MIT，OpenCV Apache-2.0，二进制第三方组件另有条款 | 视频/图像、Haar 检测、HOG 特征与内置 SVM 多尺度检测、预处理、编码和窗口 |
 | pytest | 8.4.2 | https://github.com/pytest-dev/pytest | MIT | 单元及集成测试 |
 | Ruff | 0.14.6 | https://github.com/astral-sh/ruff | MIT | 静态检查、格式化 |
 | setuptools | 80.9.0 | https://github.com/pypa/setuptools | MIT | src 包发现、可编辑安装与构建 |
@@ -34,3 +34,24 @@ IPOL、Eigen、模型和二进制不纳入 Git，构建使用的官方归档与�
 和 `face_validation.md`。本机复用已安装的编译器与 libpng，没有安装系统服务或改动 PATH。
 OpenCV 输出原始 levelWeights，不解释成概率。IPOL 适配器不伪造评分。
 数据来源和引用另见 `data/README.md`。本仓库自身许可证沿用原状态：尚未确定。
+
+## 行人分支与初步系统集成
+
+HOG-SVM 推理由 OpenCV `HOGDescriptor`、内置 Default/Daimler SVM 或组员训练的
+线性权重完成。统一入口使用 Default 基线，保留两种基线配置工厂和训练模型能力。
+内置权重随固定 OpenCV wheel 提供，无额外模型下载；入口记录实际 SVM float32 向量哈希。
+组员代码负责配置、专属预处理、坐标映射、NMS/加权聚合、传统特征精排以及离线训练/实验组织；
+本次系统集成不重写算法、不训练模型、不验证组员文档中的实验数值。
+
+`inria_hnm_linear_svm.npz`、`inria_stage2_multifeature_svm.npz`、
+`train_box_calibration.npz` 的预期产出程序是 `scripts/train_inria_hog_svm.py`，
+默认目录为 `data/processed/pedestrian_models/`。三者在本地仓库均缺失，未纳入 Git；
+需向原提供者索取产物、训练代码版本、数据/参数记录及 SHA256，确认许可后使用。
+系统不会代训、下载不明权重或静默降级。
+
+实时入口和全量测试沿用已锁定的 NumPy/OpenCV/pytest/Ruff，没有新增 Python 依赖。
+保留的离线 `train_inria_hog_svm.py` 使用 `scikit-learn`，
+`evaluate_pedestrian_experiments.py` 使用 `matplotlib`；两者在当前 `.venv` 均未安装，
+且现有锁文件未声明它们。本次未执行训练/完整实验或安装这些包。
+后续需由负责人确认原实验环境版本，再单独补充可复现的离线依赖，不能将 `pip check` 通过
+解读为这些可选脚本已具备全部运行条件。INRIA 来源及实验主张保留在 `hycdocs/`。

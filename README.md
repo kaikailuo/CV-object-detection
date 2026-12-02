@@ -8,8 +8,10 @@
 
 项目关注的不只是调用某个检测模型，还包括完整的工程处理流程：视频输入、帧采集、图像预处理、目标检测、结果整理以及可视化展示。系统将尽量采用模块化设计，使不同图像处理方法和检测算法能够独立验证、替换与扩展。
 
-> 已建立基础工程架构，接入 OpenCV Haar 人脸基线及可选 IPOL 独立实现适配器。
-> DummyDetector 保留用于测试。行人检测、最终默认检测器和界面技术栈仍待确认；禁止深度学习及大模型检测路线。
+> 已完成 OpenCV Haar 人脸与 HOG-SVM 行人的初步联合集成，统一入口支持视频、摄像头、
+> OpenCV 窗口与检测视频输出。IPOL 保留为离线对照；DummyDetector 仅用于原演示和测试。
+> 本次使用真实 OpenCV 基线；V3/V4/V5 原训练产物本地缺失，选择这些预设将明确报错。
+> 最终算法配置仍待验收决定；禁止深度学习及大模型检测路线。
 
 ## 项目目标
 
@@ -93,7 +95,7 @@
 | Viola–Jones 2004 | 指定论文，提供理论与方法依据；论文结果仅作文献参考 |
 | [IPOL 2014](https://www.ipol.im/pub/art/2014/104/) | Yi-Qing Wang 的 *An Analysis of the Viola-Jones Face Detection Algorithm* 及独立实现，作为学术分析与后续复现参考 |
 | [OpenCV Haar Cascade](https://docs.opencv.org/4.x/db/d28/tutorial_cascade_classifier.html) | 成熟的第三方工程实现，作为候选工程性能基线 |
-| Ours | 本项目已完成的数据协议、调度、Pipeline、数据准备、渲染封装与测试；底层图像/视频能力由第三方库提供，DummyDetector 仅是测试替身，尚无自主检测算法或模型训练 |
+| 本项目工作 | 数据协议、调度、Pipeline、数据准备、检测适配与展示；行人分支另含传统特征处理、训练和实验代码。训练产物未取得，组员实验结论未在本次独立复核；第三方模型调用与项目代码分别归属 |
 
 截至当前项目调研，尚未找到可确认由 Viola–Jones 原论文作者发布的完整官方开源实现；
 这不是对其是否存在的最终判断。IPOL 实现不得称为原论文作者的官方代码。
@@ -103,7 +105,8 @@
 计划区分使用各自模型的检测器整体对比，以及条件允许时统一权重、预处理和参数的实现对比。
 当前人脸数据工具使用未人工审核的特征点派生框，仅支持探索性评价。结果须区分论文报告、第三方项目结果和本项目实测，只有数据集、测试协议
 和评价口径一致时才直接比较数值。具体规划见 [`PROJECT_SPEC_V1.md` 第 4.6、11.3 节](./docs/PROJECT_SPEC_V1.md)。
-HOG + Linear SVM 行人检测方向保留；是否开展自主算法实现仍待负责人决定，未经明确授权不启动。
+HOG + Linear SVM 行人检测已通过组员分支接入；本次只做集成，没有重新训练或修改核心算法。
+组员开发记录保留在 `hycdocs/`，其实验主张不因合并而视为已验收。
 
 ## 技术栈
 
@@ -111,9 +114,9 @@ HOG + Linear SVM 行人检测方向保留；是否开展自主算法实现仍待
 |---|---|
 | 主要开发语言 | Python |
 | 图像处理与视频处理 | NumPy 2.2.6、opencv-python 4.12.0.88（基础视频/图像适配） |
-| 检测算法与模型 | OpenCV Haar 人脸工程基线；可选 IPOL 模型；其他检测器待确定 |
-| 后处理 | 根据实际检测器输出确定 |
-| 可视化界面 | 独立于核心算法模块，具体方案待定 |
+| 检测算法与模型 | Haar 人脸、HOG-SVM 行人基线及 V3/V4/V5 接口；IPOL 离线对照 |
+| 后处理 | 按检测器路由，再按类别、检测器及分数语义分组；保留行人原两级处理 |
+| 可视化界面 | OpenCV 窗口、JPEG、MP4/AVI 输出；无 Web 服务 |
 | 测试与实验工具 | pytest 8.4.2、Ruff 0.14.6；人脸数据与固定工作点评价工具 |
 
 依赖及其使用范围见 [`docs/dependencies.md`](./docs/dependencies.md)。OpenCV 使用安装包附带 XML，
@@ -127,12 +130,56 @@ IPOL 模型嵌入其源码，版本和哈希在运行/构建时记录。
 - [x] 确定第三方实现优先、自研实现按需授权的原则。
 - [x] 完成项目目录与核心接口设计。
 - [ ] 验证首批检测器及图像处理方案。
-- [x] 完成最小视频处理流程集成，增加 OpenCV Haar 人脸基线与可选 IPOL 适配。
-- [ ] 完成结果展示界面。
+- [x] 完成人脸、行人、联合检测三种模式的统一视频入口和初步集成测试。
+- [x] 完成 OpenCV 窗口与带框视频输出；摄像头硬件验证仍待完成。
+- [ ] 完成最终展示交互与硬件验收。
 - [ ] 完成系统测试、性能评估和实验分析。
 - [ ] 完成设计文档、演示视频与讲解 PPT。
 
-## 安装与最小演示
+## 统一系统入口
+
+从仓库根目录运行。`--mode` 必须显式指定；行人默认 `baseline` 只是本次集成基线，
+不代表最终算法选型。输出目录必须尚不存在，避免覆盖历史结果。
+
+```powershell
+.venv/Scripts/python.exe -m cv_object_detection.system --video path/to/input.mp4 --mode face --output data/processed/system_face
+.venv/Scripts/python.exe -m cv_object_detection.system --video path/to/input.mp4 --mode pedestrian --pedestrian-preset baseline --output data/processed/system_pedestrian
+.venv/Scripts/python.exe -m cv_object_detection.system --video path/to/input.mp4 --mode both --pedestrian-preset baseline --display --output data/processed/system_both
+.venv/Scripts/python.exe -m cv_object_detection.system --camera 0 --mode both --display --max-frames 300 --output data/processed/system_camera
+```
+
+默认持续运行到 EOF 或窗口按 `q`；`--max-frames N` 限制帧数。默认保存 `detections.mp4`，
+`--output-format frames` 保存 JPEG，`both` 同时保存。`--video-fps 30` 仅决定输出播放速率，
+不会限速处理或沿源时间戳重采样；需要原播放速度时显式设置源 FPS。
+每次保存 `run.json`（实际模型、哈希、配置、统计及失败状态）和 `frames.jsonl`
+（逐帧原图坐标检测结果及完整阶段耗时）。处理 FPS 与主循环吞吐分别计量，不能当作传感器到显示延迟。
+
+人脸参数包括 `--face-model`、`--face-scale-factor`、`--face-min-neighbors`、
+`--face-min-size`、`--face-equalize-hist`。公共预处理默认关闭，只有显式传入
+`--blur-kernel 3` 才启用；这不预设模糊会提升效果。
+安装或重新执行 `.venv/Scripts/python.exe -m pip install --no-deps --no-build-isolation -e .`
+后，也可通过 `.venv/Scripts/cv-detect.exe` 使用同样参数。
+
+V3 `hnm_single_stage`、V4 `two_stage_best`、V5 `realtime_fast` 共用原行人预设数值，
+通过 `--pedestrian-preset` 选择。需先向组员取得原训练产物，放到
+`data/processed/pedestrian_models/`，或用 `--models-dir` 指定目录：
+
+| 产物 | 用途与需要的预设 |
+|---|---|
+| `inria_hnm_linear_svm.npz` | V3/V4/V5 的 HOG 线性 SVM 权重 |
+| `train_box_calibration.npz` | V3/V4/V5 的训练集边框标定 |
+| `inria_stage2_multifeature_svm.npz` | V4 多特征精排器、标准化参数与融合系数 |
+
+```powershell
+.venv/Scripts/python.exe -m cv_object_detection.system --video path/to/input.mp4 --mode both --pedestrian-preset two_stage_best --models-dir data/processed/pedestrian_models --output data/processed/system_v4
+.venv/Scripts/python.exe -m cv_object_detection.system --video path/to/input.mp4 --mode both --pedestrian-preset realtime_fast --models-dir data/processed/pedestrian_models --output data/processed/system_v5
+```
+
+资源缺失时禁止自动降级或用基线结果冒充 V3/V4/V5。本次未重新训练。
+独立人脸/行人演示、训练与实验脚本全部保留，行人演示也使用同一严格资源检查。
+实际验证数据、完整检查命令、性能与未解决问题见 [集成报告](docs/integration_report.md)。
+
+## 安装与原有最小演示
 
 支持 Python 3.11–3.13，本次验证使用 3.13.18。以下命令在项目根目录运行，
 无需激活虚拟环境（macOS/Linux 将 `.venv/Scripts/python.exe` 替换为 `.venv/bin/python`）：
