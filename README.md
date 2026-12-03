@@ -234,6 +234,12 @@ python -m pip --python .venv/Scripts/python.exe install -r requirements-dev.lock
 可改为逐帧图片，`--output-format both` 同时保存。已有图片用 `scripts/frames_to_video.py`
 合成，播放帧率由 `--fps` 指定，不代表原始采集或检测速度。
 
+## 可选行人嵌套框去重
+
+V4可显式添加`--pedestrian-nested-suppression`启用几何去重，默认关闭。
+标注图片上减少了部分误检，但视频中存在误删真人的案例，不推荐全场景默认启用。
+使用方法、实测指标与限制见[`docs/nested_person.md`](./docs/nested_person.md)。
+
 ## 交付物
 
 根据课程评分标准，项目最终需要准备：

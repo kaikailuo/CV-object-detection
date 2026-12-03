@@ -20,6 +20,7 @@ from cv_object_detection.detection.pedestrian_presets import (
 )
 from cv_object_detection.detection.third_party.opencv_haar import HaarConfig, OpenCVHaarFaceDetector
 from cv_object_detection.pipeline.runner import PipelineRunner
+from cv_object_detection.postprocessing.nested_person import NestedPersonSuppression
 from cv_object_detection.postprocessing.results import DetectorPostprocessor
 from cv_object_detection.preprocessing.third_party.gaussian import GaussianBlur
 from cv_object_detection.sources.opencv_source import OpenCVVideoSource
@@ -40,6 +41,7 @@ def build_detection_system(
     face_config: HaarConfig | None = None,
     face_model: Path | None = None,
     use_public_preprocessing: bool = False,
+    pedestrian_nested_suppression: bool = False,
 ) -> tuple[DetectionManager, DetectorPostprocessor, list[dict]]:
     """Construct adapters and report exact resources without opening video/hardware.
 
@@ -48,6 +50,12 @@ def build_detection_system(
     """
     if mode not in {"face", "pedestrian", "both"}:
         raise ValueError(f"Unknown detection mode: {mode}")
+    if pedestrian_nested_suppression and (
+        mode == "face" or pedestrian_preset != "two_stage_best"
+    ):
+        raise ValueError(
+            "Nested person suppression requires pedestrian/both mode and two_stage_best"
+        )
     manager = DetectionManager()
     policies = {}
     models = []
@@ -58,6 +66,8 @@ def build_detection_system(
     if mode in {"pedestrian", "both"}:
         pedestrian, policy = build_preset_detector_and_postprocessor(pedestrian_preset, models_dir)
         manager.register(pedestrian, use_public_preprocessing=use_public_preprocessing)
+        if pedestrian_nested_suppression:
+            policy = NestedPersonSuppression(policy)
         policies[pedestrian.detector_id] = policy
         config = asdict(pedestrian.config)
         resources = {}
@@ -87,7 +97,15 @@ def build_detection_system(
                 "config": config,
                 "effective_gamma_correction": effective_gamma,
                 "resources": resources,
-                "external_postprocessor": {"type": type(policy).__name__, **vars(policy)},
+                "external_postprocessor": (
+                    {
+                        "type": type(policy).__name__,
+                        "config": asdict(policy.config),
+                        "base": {"type": type(policy.base).__name__, **vars(policy.base)},
+                    }
+                    if isinstance(policy, NestedPersonSuppression)
+                    else {"type": type(policy).__name__, **vars(policy)}
+                ),
                 "score_type": (
                     "hog_multifeature_svm_fusion"
                     if pedestrian.config.stage2_verifier_path is not None
@@ -108,6 +126,10 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--pedestrian-preset", choices=PEDESTRIAN_PRESETS, default="v1b")
     parser.add_argument("--opencv-threads", type=int, default=4)
     parser.add_argument("--models-dir", type=Path, default=Path("data/processed/pedestrian_models"))
+    parser.add_argument(
+        "--pedestrian-nested-suppression", action="store_true",
+        help="Opt-in lower-body duplicate heuristic for two_stage_best; off by default",
+    )
     parser.add_argument("--face-model", type=Path)
     parser.add_argument("--face-cascade", choices=("default", "alt"), default="default")
     parser.add_argument("--face-scale-factor", type=float, default=1.1)
@@ -151,6 +173,7 @@ def main(argv: list[str] | None = None) -> None:
             face_model=args.face_model
             or Path(cv2.data.haarcascades) / f"haarcascade_frontalface_{args.face_cascade}.xml",
             use_public_preprocessing=bool(preprocessing),
+            pedestrian_nested_suppression=args.pedestrian_nested_suppression,
         )
         video_path = args.output / "detections.mp4" if args.output_format != "frames" else None
         renderer = OpenCVRenderer(
