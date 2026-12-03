@@ -227,6 +227,8 @@ def test_system_cli_modes_and_output(tmp_path, video, mode, output_format):
             str(video),
             "--mode",
             mode,
+            "--pedestrian-preset",
+            "baseline",
             "--output",
             str(output),
             "--output-format",
@@ -285,7 +287,19 @@ def test_display_q_closes_window_with_real_detectors(tmp_path, video, monkeypatc
     monkeypatch.setattr(cv2, "imshow", lambda *args: events.append("show"))
     monkeypatch.setattr(cv2, "waitKey", lambda _: ord("q"))
     monkeypatch.setattr(cv2, "destroyWindow", lambda _: events.append("close"))
-    main(["--video", str(video), "--mode", "both", "--display", "--output", str(tmp_path / "out")])
+    main(
+        [
+            "--video",
+            str(video),
+            "--mode",
+            "both",
+            "--pedestrian-preset",
+            "baseline",
+            "--display",
+            "--output",
+            str(tmp_path / "out"),
+        ]
+    )
     assert events == ["show", "close"]
     assert json.loads((tmp_path / "out/run.json").read_text())["frames_processed"] == 1
 
@@ -311,6 +325,8 @@ def test_camera_argument_uses_capture_device_and_releases(tmp_path, scene, monke
         [
             "--camera",
             "2",
+            "--pedestrian-preset",
+            "baseline",
             "--mode",
             "both",
             "--max-frames",
@@ -409,3 +425,52 @@ def test_cli_public_preprocessing_and_model_failure_report(tmp_path, video):
         )
     assert json.loads((output / "run.json").read_text())["status"] == "failed"
     assert not (output / "detections.mp4").exists()
+
+
+def test_delivery_default_v1b_and_alt_from_cli(tmp_path, video):
+    np.savez(
+        tmp_path / "train_box_calibration.npz",
+        shrink_left=0.2095,
+        shrink_right=0.2095,
+        shrink_top=0.0797,
+        shrink_bottom=0.1252,
+    )
+    output = tmp_path / "delivery"
+    main(
+        [
+            "--video",
+            str(video),
+            "--mode",
+            "both",
+            "--models-dir",
+            str(tmp_path),
+            "--face-cascade",
+            "alt",
+            "--output",
+            str(output),
+        ]
+    )
+    report = json.loads((output / "run.json").read_text())
+    face, pedestrian = report["models"]
+    assert face["model_path"].endswith("haarcascade_frontalface_alt.xml")
+    assert pedestrian["preset"] == "v1b"
+    assert pedestrian["resources"]["calibration"]["sha256"]
+    assert pedestrian["resources"]["builtin_svm"]["sha256_float32"]
+    assert report["environment"]["opencv_threads"] == 4
+
+
+def test_v1b_uses_only_calibration_and_single_nms(tmp_path):
+    np.savez(
+        tmp_path / "train_box_calibration.npz",
+        shrink_left=0.2095,
+        shrink_right=0.2095,
+        shrink_top=0.0797,
+        shrink_bottom=0.1252,
+    )
+    detector, policy = build_preset_detector_and_postprocessor("v1b", tmp_path)
+    assert detector.config.weights_path is None
+    assert detector.config.preprocess_mode == "none"
+    assert detector.config.gamma_correction is False
+    assert detector.config.hit_threshold == -0.8
+    assert detector.config.nms_method == "greedy"
+    assert policy.iou_threshold == 1 and policy.score_threshold == 0

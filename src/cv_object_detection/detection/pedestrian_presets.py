@@ -12,7 +12,7 @@ from cv_object_detection.detection.third_party.hog_svm_pedestrian import (
 from cv_object_detection.postprocessing.nms import ClassAwareNMSPostprocessor
 from cv_object_detection.postprocessing.results import Postprocessor, ValidateResults
 
-PEDESTRIAN_PRESETS = ("baseline", "hnm_single_stage", "two_stage_best", "realtime_fast")
+PEDESTRIAN_PRESETS = ("baseline", "v1b", "hnm_single_stage", "two_stage_best", "realtime_fast")
 
 
 def _load_margins(models_dir: Path) -> tuple[float, float, float, float]:
@@ -41,6 +41,23 @@ def build_preset_detector_and_postprocessor(
 
     if preset not in PEDESTRIAN_PRESETS:
         raise ValueError(f"未知预设档位：{preset!r}")
+    if preset == "v1b":
+        left, right, top, bottom = _load_margins(models_dir)
+        config = HogSvmPedestrianConfig(
+            detector_id="pedestrian_v1b",
+            hit_threshold=-0.8,
+            final_threshold=0.0,
+            shrink_left=left,
+            shrink_right=right,
+            shrink_top=top,
+            shrink_bottom=bottom,
+            nms_method="greedy",
+            nms_iou_threshold=0.45,
+        )
+        # Internal greedy NMS has already run. Apply only the display threshold.
+        return HogSvmPedestrianDetector(config), ClassAwareNMSPostprocessor(
+            method="greedy", iou_threshold=1.0, score_threshold=0.0
+        )
     required = ["inria_hnm_linear_svm.npz", "train_box_calibration.npz"]
     if preset == "two_stage_best":
         required.append("inria_stage2_multifeature_svm.npz")

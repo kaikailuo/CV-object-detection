@@ -62,12 +62,14 @@ def build_detection_system(
         config = asdict(pedestrian.config)
         resources = {}
         effective_gamma = pedestrian.config.gamma_correction
-        if pedestrian_preset == "baseline":
+        if pedestrian.config.model_source == "opencv_default":
             vector = np.asarray(cv2.HOGDescriptor_getDefaultPeopleDetector(), dtype=np.float32)
             resources["builtin_svm"] = {
                 "source": "OpenCV HOGDescriptor_getDefaultPeopleDetector",
                 "sha256_float32": hashlib.sha256(vector.tobytes()).hexdigest(),
             }
+            if pedestrian_preset == "v1b":
+                resources["calibration"] = _file_metadata(models_dir / "train_box_calibration.npz")
         else:
             for key in ("weights_path", "stage2_verifier_path"):
                 path = config[key]
@@ -103,9 +105,11 @@ def main(argv: list[str] | None = None) -> None:
     inputs.add_argument("--video", type=Path)
     inputs.add_argument("--camera", type=int)
     parser.add_argument("--mode", choices=("face", "pedestrian", "both"), required=True)
-    parser.add_argument("--pedestrian-preset", choices=PEDESTRIAN_PRESETS, default="baseline")
+    parser.add_argument("--pedestrian-preset", choices=PEDESTRIAN_PRESETS, default="v1b")
+    parser.add_argument("--opencv-threads", type=int, default=4)
     parser.add_argument("--models-dir", type=Path, default=Path("data/processed/pedestrian_models"))
     parser.add_argument("--face-model", type=Path)
+    parser.add_argument("--face-cascade", choices=("default", "alt"), default="default")
     parser.add_argument("--face-scale-factor", type=float, default=1.1)
     parser.add_argument("--face-min-neighbors", type=int, default=3)
     parser.add_argument("--face-min-size", type=int, default=24)
@@ -121,6 +125,9 @@ def main(argv: list[str] | None = None) -> None:
         "--max-frames", type=int, help="Stop after N frames; default runs until EOF/q"
     )
     args = parser.parse_args(argv)
+    if args.opencv_threads < 1:
+        parser.error("--opencv-threads must be positive")
+    cv2.setNumThreads(args.opencv_threads)
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
     if args.output.exists():
         parser.error("Choose a fresh output directory")
@@ -141,7 +148,8 @@ def main(argv: list[str] | None = None) -> None:
                 (args.face_min_size,) * 2,
                 args.face_equalize_hist,
             ),
-            face_model=args.face_model,
+            face_model=args.face_model
+            or Path(cv2.data.haarcascades) / f"haarcascade_frontalface_{args.face_cascade}.xml",
             use_public_preprocessing=bool(preprocessing),
         )
         video_path = args.output / "detections.mp4" if args.output_format != "frames" else None
