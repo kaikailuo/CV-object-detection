@@ -5,6 +5,7 @@ import cv2
 import numpy as np
 
 from cv_object_detection.core.models import BoundingBox, FrameResult, Image
+from cv_object_detection.visualization.presentation import draw_presentation
 from cv_object_detection.visualization.video_writer import OpenCVVideoWriter
 
 
@@ -43,11 +44,14 @@ class OpenCVRenderer:
         display: bool = False,
         video_path: Path | None = None,
         video_fps: float = 30.0,
+        presentation: bool = False,
     ) -> None:
         if output_dir is None and video_path is None and not display:
             raise ValueError("Choose output_dir, video_path or display")
         self.output_dir = output_dir
         self.display = display
+        self.presentation = presentation
+        self._fps_ema = None
         self._window_open = False
         self._window_name = "Course pipeline - q to stop"
         self._video = OpenCVVideoWriter(video_path, video_fps) if video_path is not None else None
@@ -72,6 +76,13 @@ class OpenCVRenderer:
             (0, 255, 255),
             1,
         )
+        if self.presentation:
+            fps = result.processing_fps
+            self._fps_ema = fps if self._fps_ema is None else .9*self._fps_ema+.1*fps
+            from dataclasses import asdict
+            image = draw_presentation(
+                result.frame.image, [asdict(d) for d in result.detections], self._fps_ema
+            )
         if self.output_dir is not None:
             write_image(self.output_dir / f"frame_{result.frame.frame_index:06d}.jpg", image)
         if self._video is not None:
