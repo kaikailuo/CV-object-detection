@@ -168,6 +168,11 @@ def weighted_box_cluster_nms(
             weights_sum = float(weights.sum())
             if weights_sum > 0.0:
                 avg_coords = np.sum(boxes[cluster_indices] * weights[:, None], axis=0) / weights_sum
+                # A positive weighted mean stays in the members' coordinate range.
+                # Restore that invariant after floating-point summation, including
+                # at image boundaries. Invalid incoming boxes still fail validation.
+                members = boxes[cluster_indices]
+                avg_coords = np.clip(avg_coords, members.min(axis=0), members.max(axis=0))
                 avg_box = BoundingBox(
                     float(avg_coords[0]),
                     float(avg_coords[1]),

@@ -262,6 +262,7 @@ class HogSvmPedestrianDetector:
         work = window_image
         if (work.shape[1], work.shape[0]) != self._win_size:
             work = cv2.resize(work, self._win_size, interpolation=cv2.INTER_LINEAR)
+        proposal = work
         work = _apply_detector_preprocessing(work, self.config.preprocess_mode)
 
         # OpenCV detect() 返回 (foundLocations, weights)，传入极低阈值确保返回当前窗口的原始得分
@@ -274,7 +275,8 @@ class HogSvmPedestrianDetector:
         stage1_score = float(np.asarray(weights, dtype=np.float64).ravel()[0])
         if self._stage2_verifier is None:
             return stage1_score
-        stage2_score = self._stage2_verifier.score(work)
+        # Production refinement samples the original proposal before preprocessing.
+        stage2_score = self._stage2_verifier.score(proposal)
         alpha = self.config.stage2_alpha
         return (1.0 - alpha) * stage1_score + alpha * stage2_score
 

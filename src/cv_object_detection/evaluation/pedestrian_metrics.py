@@ -389,9 +389,11 @@ def evaluate_per_window_fppw(
     def _stats_at_fppw(target_fppw: float) -> tuple[float, float]:
         max_fp = int(np.floor(target_fppw * total_negative_windows))
         if max_fp <= 0:
-            threshold = float(neg_desc[0]) + 1e-6 if neg_desc.size > 0 else 0.0
+            threshold = float(np.nextafter(neg_desc[0], np.inf)) if neg_desc.size > 0 else 0.0
         elif max_fp <= neg_desc.size:
             threshold = float(neg_desc[max_fp - 1])
+            if int(np.sum(neg_desc >= threshold)) > max_fp:
+                threshold = float(np.nextafter(threshold, np.inf))
         else:
             # 若收集的负样本得分低于该 FPPW 对应窗口数，取最后一个分数作为保守估计
             threshold = float(neg_desc[-1]) if neg_desc.size > 0 else -10.0
