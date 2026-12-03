@@ -1,3 +1,5 @@
+> Default Haar 已正式启用 opencv_level_weight >= 1.0，Alt保持无分数过滤。实施依据与正式入口证据见 [人脸阈值冻结](docs/haar_threshold_freeze.md)。
+
 > 2026-12-03 交付入口已接入 V1b，CLI 默认行人预设为 v1b，需提供标定 NPZ。冻结参数、修复和验收边界见 [交付基线](docs/delivery_baseline.md)。
 
 # 实时目标检测系统

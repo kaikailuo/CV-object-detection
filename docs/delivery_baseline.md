@@ -17,7 +17,8 @@ CLI 行人默认改为 v1b，face-cascade 默认 default，OpenCV 线程默认4�
 
 |组件|实际配置|
 |---|---|
-|Haar Default/Alt|OpenCV wheel内XML，scale1.1、neighbors3、minSize24×24、灰度、无均衡，无分数过滤|
+|Haar Default|OpenCV wheel内XML，scale1.1、neighbors3、minSize24×24、灰度、无均衡，opencv_level_weight >= 1.0|
+|Haar Alt|原XML与全部参数保持原行为，无分数过滤|
 |V1b|OpenCV Default People SVM，gamma=False，stride8、padding8、scale1.05、候选门限-.8、group0|
 |标定|左右.2094999998807907、上.07970000058412552、下.12520000338554382|
 |V1b后处理|标定后Greedy NMS IoU .45，只执行一次，外层保持严格校验并按0展示过滤|
@@ -27,6 +28,12 @@ CLI 行人默认改为 v1b，face-cascade 默认 default，OpenCV 线程默认4�
 V1b需要 data/processed/pedestrian_models/train_box_calibration.npz，可通过--models-dir指定。缺失明确报错。该文件来自组员原processed.zip，SHA256为3bdd93aaf2c926d51024580c761675628d491d97b02154c11b3f523efc003b7d。标定历史Train执行链证据仍不完整。
 
 OpenCV Default SVM原生float32字节SHA256为cb2198952eaa5bc7e43d950b9f2aa1966528063c7295c7262133e7fa0d3d564c。Default XML为0f7d4527844eb514d4a4948e822da90fbb16a34a0bbbbc6adc6498747a5aafb0，Alt XML为6281df13459cc218ff047d02b2ae3859b12ff14a93ffe8952f7b33fad7b9697b。完整实测身份以验收包model_hashes.json及FROZEN_CONFIG.json为准。
+
+## Default 人脸分数门限正式决策
+
+2026-12-03 依据7段视频、2040帧专项实验，正式将Default从无分数过滤调整为包含边界的1.0门限。Alt仍无门限，行人V1b的svm_decision展示门限0独立保留。该分数过滤在共用Haar适配器返回统一Detection之前执行，图片、视频、联合入口一致。模型按XML内容哈希识别，文件重命名不改变规则。详细决策和本次正式入口验收见[人脸阈值冻结](haar_threshold_freeze.md)。
+
+历史验收包20261203_delivery_01记录门限调整前的系统，原始产物保留。本次冻结与验收放在data/processed/haar_default_gate/20261203_gate_01，实际配置为其中FROZEN_CONFIG.json。
 
 ## 修复
 

@@ -9,6 +9,10 @@ import cv2
 import numpy as np
 
 from cv_object_detection.core.models import BoundingBox, Detection, Image, validate_image
+from cv_object_detection.detection.score_filter import filter_by_score
+
+DEFAULT_HAAR_SHA256 = "0f7d4527844eb514d4a4948e822da90fbb16a34a0bbbbc6adc6498747a5aafb0"
+DEFAULT_HAAR_SCORE_THRESHOLD = 1.0
 
 
 @dataclass(frozen=True)
@@ -34,17 +38,20 @@ class OpenCVHaarFaceDetector:
         *,
         model_path: Path | None = None,
         detector_id: str = "opencv_haar_face",
+        apply_model_score_threshold: bool = True,
     ) -> None:
         if not detector_id:
             raise ValueError("detector_id must not be empty")
         self.config = config if config is not None else HaarConfig()
         self.detector_id = detector_id
+        self.apply_model_score_threshold = apply_model_score_threshold
         self.model_path = (
             Path(cv2.data.haarcascades) / "haarcascade_frontalface_default.xml"
             if model_path is None
             else Path(model_path)
         )
         self._classifier = None
+        self._score_threshold = None
 
     def load(self) -> None:
         if self._classifier is not None:
@@ -53,8 +60,9 @@ class OpenCVHaarFaceDetector:
             raise FileNotFoundError(self.model_path)
         # FileStorage memory mode avoids OpenCV's narrow Windows filename API.
         classifier = cv2.CascadeClassifier()
+        model_bytes = self.model_path.read_bytes()
         storage = cv2.FileStorage(
-            self.model_path.read_text(encoding="utf-8"),
+            model_bytes.decode("utf-8"),
             cv2.FILE_STORAGE_READ | cv2.FILE_STORAGE_MEMORY,
         )
         try:
@@ -66,6 +74,13 @@ class OpenCVHaarFaceDetector:
         if classifier.getFeatureType() != 0:
             raise ValueError("Expected a Haar feature cascade")
         self._classifier = classifier
+        # Identify the actual weights, including copies under a different filename.
+        self._score_threshold = (
+            DEFAULT_HAAR_SCORE_THRESHOLD
+            if self.apply_model_score_threshold
+            and hashlib.sha256(model_bytes).hexdigest() == DEFAULT_HAAR_SHA256
+            else None
+        )
 
     def detect(self, image: Image) -> list[Detection]:
         if self._classifier is None:
@@ -101,14 +116,20 @@ class OpenCVHaarFaceDetector:
                     self.detector_id,
                 )
             )
+        if self._score_threshold is not None:
+            return filter_by_score(results, self._score_threshold)
         return results
 
     def metadata(self) -> dict:
+        model_hash = hashlib.sha256(self.model_path.read_bytes()).hexdigest()
         return {
             "detector_id": self.detector_id,
             "opencv_version": cv2.__version__,
             "model_filename": self.model_path.name,
-            "model_sha256": hashlib.sha256(self.model_path.read_bytes()).hexdigest(),
+            "model_sha256": model_hash,
+            "score_threshold": DEFAULT_HAAR_SCORE_THRESHOLD
+            if self.apply_model_score_threshold and model_hash == DEFAULT_HAAR_SHA256
+            else None,
             "config": asdict(self.config),
             "score_type": "opencv_level_weight",
             "score_is_probability": False,

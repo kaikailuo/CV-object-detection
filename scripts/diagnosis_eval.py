@@ -7,6 +7,7 @@ import cv2
 import numpy as np
 
 from cv_object_detection.core.models import Detection
+from cv_object_detection.detection.score_filter import filter_by_score
 from cv_object_detection.detection.third_party.hog_svm_pedestrian import (
     HogSvmPedestrianConfig,
     HogSvmPedestrianDetector,
@@ -35,6 +36,7 @@ class ExperimentDetector:
                 ),
                 model_path=Path(cv2.data.haarcascades)
                 / config.get("model", "haarcascade_frontalface_default.xml"),
+                apply_model_score_threshold=False,
             )
         else:
             allowed = HogSvmPedestrianConfig.__dataclass_fields__
@@ -80,7 +82,7 @@ class ExperimentDetector:
             sx, sy = image.shape[1] / work.shape[1], image.shape[0] / work.shape[0]
             detections = [replace(d, bbox=d.bbox.rescaled(sx, sy)) for d in detections]
         if cfg.get("score_threshold") is not None:
-            detections = [d for d in detections if d.score >= cfg["score_threshold"]]
+            detections = filter_by_score(detections, cfg["score_threshold"])
         return detections
 
     def release(self) -> None:

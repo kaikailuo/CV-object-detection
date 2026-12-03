@@ -474,3 +474,49 @@ def test_v1b_uses_only_calibration_and_single_nms(tmp_path):
     assert detector.config.hit_threshold == -0.8
     assert detector.config.nms_method == "greedy"
     assert policy.iou_threshold == 1 and policy.score_threshold == 0
+
+
+@pytest.mark.parametrize("cascade", ["default", "alt"])
+def test_joint_haar_gate_keeps_v1b_score_semantics(tmp_path, scene, monkeypatch, cascade):
+    np.savez(
+        tmp_path / "train_box_calibration.npz",
+        shrink_left=0.2095,
+        shrink_right=0.2095,
+        shrink_top=0.0797,
+        shrink_bottom=0.1252,
+    )
+
+    class Candidates:
+        def read(self, node):
+            return True
+
+        def empty(self):
+            return False
+
+        def getFeatureType(self):
+            return 0
+
+        def detectMultiScale3(self, gray, **options):
+            return np.array([[2, 2, 10, 10]] * 3), [], [0.9, 1.0, 1.5]
+
+    monkeypatch.setattr(cv2, "CascadeClassifier", Candidates)
+    manager, post, _ = build_detection_system(
+        "both",
+        pedestrian_preset="v1b",
+        models_dir=tmp_path,
+        face_model=Path(cv2.data.haarcascades) / f"haarcascade_frontalface_{cascade}.xml",
+    )
+    person = Detection("person", BoundingBox(20, 20, 40, 60), 0.2, "svm_decision", "pedestrian_v1b")
+    monkeypatch.setattr(
+        manager._registry["pedestrian_v1b"].detector, "detect", lambda image: [person]
+    )
+    try:
+        manager.load()
+        detections, _ = manager.detect(scene, scene)
+        results = post.process(detections, FramePacket(0, 0, scene, "threshold"))
+        assert person in results
+        assert [d.score for d in results if d.class_name == "face"] == (
+            [1.0, 1.5] if cascade == "default" else [0.9, 1.0, 1.5]
+        )
+    finally:
+        manager.release()

@@ -136,3 +136,7 @@ OpenCV detect 计时含内部灰度、检测、适配；IPOL detect 计时含 PN
 没有测传感器到显示设备的真实端到端延迟。
 
 验证记录见 [face_validation.md](face_validation.md)。
+
+## 2026-12-03 Default门限冻结
+
+Default XML的生产输出在适配器内部按opencv_level_weight >= 1.0过滤，等于1.0保留。Alt和其他XML保持原有行为。评分由OpenCV计算，项目提供分数过滤及工程集成。模型内容SHA256、正式入口验收和实验依据见[人脸阈值冻结](haar_threshold_freeze.md)。诊断适配器显式关闭模型自动门限，再应用独立实验门限，以复现历史原始输出。正式CLI不提供关闭该Default门限的参数。

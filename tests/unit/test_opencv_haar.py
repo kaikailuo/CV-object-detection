@@ -1,3 +1,6 @@
+from pathlib import Path
+
+import cv2
 import numpy as np
 import pytest
 
@@ -69,7 +72,46 @@ def test_clip_mapping_score_and_input_ownership(monkeypatch, image):
         results = detector.detect(image)
     finally:
         detector.release()
-    assert [list(vars(d.bbox).values()) for d in results] == [[0, 3, 8, 15], [60, 45, 64, 48]]
-    assert results[0].score == -1 and results[0].score_type == "opencv_level_weight"
+    assert [list(vars(d.bbox).values()) for d in results] == [[60, 45, 64, 48]]
+    assert results[0].score == 2 and results[0].score_type == "opencv_level_weight"
     assert not image.any() and seen[0][0].shape == image.shape[:2]
     assert seen[0][1]["outputRejectLevels"] is True
+
+
+@pytest.mark.parametrize("model", ["default", "alt"])
+@pytest.mark.parametrize("scores", [[], [0.999, 1.0, 1.001, -2.0, 8.0], [0.1, 0.5]])
+def test_inclusive_score_gate_only_for_default(model, scores, image):
+    detector = OpenCVHaarFaceDetector(
+        model_path=Path(cv2.data.haarcascades) / f"haarcascade_frontalface_{model}.xml"
+    )
+    detector.load()
+
+    class Candidates:
+        def detectMultiScale3(self, gray, **options):
+            return np.array([[2, 2, 10, 10]] * len(scores)), [], scores
+
+    detector._classifier = Candidates()
+    try:
+        actual = detector.detect(image)
+        expected = [s for s in scores if s >= 1] if model == "default" else scores
+        assert [d.score for d in actual] == expected
+        assert detector.metadata()["score_threshold"] == (1 if model == "default" else None)
+    finally:
+        detector.release()
+
+
+def test_renamed_models_follow_weights_not_filename(tmp_path, image):
+    for original, renamed, expected in [
+        ("default", "renamed.xml", 1),
+        ("alt", "haarcascade_frontalface_default.xml", None),
+    ]:
+        path = tmp_path / renamed
+        path.write_bytes(
+            (Path(cv2.data.haarcascades) / f"haarcascade_frontalface_{original}.xml").read_bytes()
+        )
+        detector = OpenCVHaarFaceDetector(model_path=path)
+        detector.load()
+        try:
+            assert detector.metadata()["score_threshold"] == expected
+        finally:
+            detector.release()

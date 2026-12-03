@@ -78,7 +78,7 @@ detect 返回结果来源必须与注册 ID 一致。允许一个检测器输出
 
 统一入口使用 `DetectorPostprocessor(policies: Mapping[str, Postprocessor])`：
 先验框，再按首次出现顺序分组，将每个检测器的结果交给对应策略；未配置的检测器原样保留。
-策略不得改变 detector_id，输出再次验框。行人 score_threshold 不会作用于 Haar 的负 level weight。
+策略不得改变 detector_id，输出再次验框。行人 score_threshold 不作用于 Haar。Default Haar在适配器内部独立按level weight >= 1.0过滤，Alt保留原行为。
 `ClassAwareNMSPostprocessor` 在 `(class_name, detector_id, score_type)` 组内抑制；
 其单个 score_threshold 仍作用于全部输入，因此必须通过路由限制到适用检测器。
 统一入口没有跨类别或跨检测器融合。公共数据类、Manager 和 Runner 签名均未修改。
