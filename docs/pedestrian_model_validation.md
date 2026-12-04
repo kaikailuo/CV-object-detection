@@ -1,5 +1,9 @@
 # 行人真实模型恢复与验收
 
+> 2026-12-05 当前工作区已重新接入负责人提供的检查点，资源身份、Web 可用状态和本次
+> 链路检查见[检查点接入记录](pedestrian_checkpoints_import_20261205.md)。下文保留历史验收范围，
+> 本次接入不代表重新执行下述完整实验。
+
 本轮结果位于 `data/processed/pedestrian_model_validation/20261202_models_01/`。开始于2026年12月2日，实验及交付跨至12月3日；该目录被Git忽略，模型和视频不会随代码提交。
 
 优先阅读 `REPORT.md` 的十项判定，以及 `MODEL_AUDIT.md`、`REPRODUCTION_REPORT.md` 和 `DATA_PROTOCOL.md`。正式系统结果与显式数值容差诊断结果分别记录；诊断修正不能视为生产代码已修复。

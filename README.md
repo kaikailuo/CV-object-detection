@@ -12,6 +12,23 @@
 
 北京邮电大学 2026 年计算机视觉课程设计项目。
 
+## Vue 展示应用
+
+前端工程位于根目录 [`App/`](App/README.md)，Python 服务适配位于
+`src/cv_object_detection/web/`；二者复用现有检测 Pipeline，保持目录职责分离。
+支持视频/后端摄像头检测、参数配置、结果回看与下载、同输入实验对比。
+从仓库根目录运行：
+
+```powershell
+.venv/Scripts/python.exe -m pip install -r requirements-web.lock
+npm ci --prefix App
+npm run build --prefix App
+.venv/Scripts/python.exe -m cv_object_detection.web
+```
+
+打开 <http://127.0.0.1:8000>。目录架构、接口与已知限制见 [Web 应用说明](docs/vue_app.md)。
+原命令行入口及检测算法保持不变；Web 依赖为可选安装。
+
 ## 项目简介
 
 本项目面向计算机视觉课程设计第 5 题，目标是使用 Python 构建一个能够处理视频帧、执行目标检测并实时展示检测结果的视觉应用系统。
@@ -20,7 +37,8 @@
 
 > 已完成 OpenCV Haar 人脸与 HOG-SVM 行人的初步联合集成，统一入口支持视频、摄像头、
 > OpenCV 窗口与检测视频输出。IPOL 保留为离线对照；DummyDetector 仅用于原演示和测试。
-> 本次使用真实 OpenCV 基线；V3/V4/V5 原训练产物本地缺失，选择这些预设将明确报错。
+> 本机已恢复负责人提供的 V1b 标定及 V3/V4/V5 所需权重，资源加载与联合链路检查通过；
+> 模型不随 Git 分发，新克隆环境仍需自行准备。见[检查点接入记录](docs/pedestrian_checkpoints_import_20261205.md)。
 > 最终算法配置仍待验收决定；禁止深度学习及大模型检测路线。
 
 ## 项目目标
@@ -105,7 +123,7 @@
 | Viola–Jones 2004 | 指定论文，提供理论与方法依据；论文结果仅作文献参考 |
 | [IPOL 2014](https://www.ipol.im/pub/art/2014/104/) | Yi-Qing Wang 的 *An Analysis of the Viola-Jones Face Detection Algorithm* 及独立实现，作为学术分析与后续复现参考 |
 | [OpenCV Haar Cascade](https://docs.opencv.org/4.x/db/d28/tutorial_cascade_classifier.html) | 成熟的第三方工程实现，作为候选工程性能基线 |
-| 本项目工作 | 数据协议、调度、Pipeline、数据准备、检测适配与展示；行人分支另含传统特征处理、训练和实验代码。训练产物未取得，组员实验结论未在本次独立复核；第三方模型调用与项目代码分别归属 |
+| 本项目工作 | 数据协议、调度、Pipeline、数据准备、检测适配与展示；行人分支另含传统特征处理、训练和实验代码。行人训练产物已本地接入，组员历史实验结论未因本次加载检查而重新确认；第三方模型调用与项目代码分别归属 |
 
 截至当前项目调研，尚未找到可确认由 Viola–Jones 原论文作者发布的完整官方开源实现；
 这不是对其是否存在的最终判断。IPOL 实现不得称为原论文作者的官方代码。
@@ -171,7 +189,7 @@ IPOL 模型嵌入其源码，版本和哈希在运行/构建时记录。
 后，也可通过 `.venv/Scripts/cv-detect.exe` 使用同样参数。
 
 V3 `hnm_single_stage`、V4 `two_stage_best`、V5 `realtime_fast` 共用原行人预设数值，
-通过 `--pedestrian-preset` 选择。需先向组员取得原训练产物，放到
+通过 `--pedestrian-preset` 选择。本机已接入原训练产物，其他环境需自行准备，放到
 `data/processed/pedestrian_models/`，或用 `--models-dir` 指定目录：
 
 | 产物 | 用途与需要的预设 |

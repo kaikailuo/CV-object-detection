@@ -4,6 +4,9 @@
 `pyproject.toml` 固定直接依赖，`requirements-dev.lock` 同时固定当前开发环境的传递依赖。
 升级时重新解析并测试，不要求成员安装深度学习、机器学习或 Web 框架。
 
+Vue 本地展示应用增加了独立前端依赖和 Python 可选 `web`/`web-test` 依赖组，
+见本文末尾；原 CLI 不要求安装 Web 依赖。前述核心基线依赖不变。
+
 | 库 | 固定版本 | 来源 | 许可证 | 本项目使用 |
 |---|---|---|---|---|
 | NumPy | 2.2.6 | https://github.com/numpy/numpy | BSD-3-Clause；wheel 附带依赖条款见其 LICENSE | 图像数组、类型与测试数据 |
@@ -45,8 +48,10 @@ HOG-SVM 推理由 OpenCV `HOGDescriptor`、内置 Default/Daimler SVM 或组员�
 
 `inria_hnm_linear_svm.npz`、`inria_stage2_multifeature_svm.npz`、
 `train_box_calibration.npz` 的预期产出程序是 `scripts/train_inria_hog_svm.py`，
-默认目录为 `data/processed/pedestrian_models/`。三者在本地仓库均缺失，未纳入 Git；
-需向原提供者索取产物、训练代码版本、数据/参数记录及 SHA256，确认许可后使用。
+默认目录为 `data/processed/pedestrian_models/`。初步集成时三者缺失；2026-12-05 已从
+负责人提供的本地检查点包复制恢复，核验哈希、结构与实际加载，未纳入 Git。
+详见 [检查点接入记录](pedestrian_checkpoints_import_20261205.md)。训练版本与许可边界
+继续依据原始证据确认，本次加载验证不替代训练过程与精度复核。
 系统不会代训、下载不明权重或静默降级。
 
 实时入口和全量测试沿用已锁定的 NumPy/OpenCV/pytest/Ruff，没有新增 Python 依赖。
@@ -55,3 +60,25 @@ HOG-SVM 推理由 OpenCV `HOGDescriptor`、内置 Default/Daimler SVM 或组员�
 且现有锁文件未声明它们。本次未执行训练/完整实验或安装这些包。
 后续需由负责人确认原实验环境版本，再单独补充可复现的离线依赖，不能将 `pip check` 通过
 解读为这些可选脚本已具备全部运行条件。INRIA 来源及实验主张保留在 `hycdocs/`。
+
+## 本地 Vue 展示应用
+
+完整依赖树分别由根目录 `requirements-web.lock` 和 `App/package-lock.json` 固定。
+不复制依赖源码进入仓库；运行模型来源仍由检测模块记录，不由前端库改变。
+
+| 直接依赖 | 固定版本 | 官方来源 | 许可证 | 使用范围 |
+|---|---|---|---|---|
+| Vue | 3.5.25 | https://github.com/vuejs/core | MIT | 前端组件、响应式状态 |
+| Vue Router | 4.6.3 | https://github.com/vuejs/router | MIT | 前端哈希路由 |
+| lucide-vue-next | 0.468.0 | https://github.com/lucide-icons/lucide | ISC | Vue 图标组件 |
+| Vite | 7.2.2 | https://github.com/vitejs/vite | MIT | 前端开发和生产打包 |
+| @vitejs/plugin-vue | 6.0.2 | https://github.com/vitejs/vite-plugin-vue | MIT | Vue SFC 编译接入 |
+| TypeScript | 5.9.3 | https://github.com/microsoft/TypeScript | Apache-2.0 | 静态类型检查 |
+| vue-tsc | 3.1.5 | https://github.com/vuejs/language-tools | MIT | Vue 组件类型检查 |
+| FastAPI | 0.115.12 | https://github.com/fastapi/fastapi | MIT | 本地 HTTP 接口与请求校验 |
+| Uvicorn | 0.34.2 | https://github.com/encode/uvicorn | BSD-3-Clause | 本地 ASGI 运行服务 |
+| python-multipart | 0.0.20 | https://github.com/Kludex/python-multipart | Apache-2.0 | 上传请求解析 |
+| HTTPX | 0.28.1 | https://github.com/encode/httpx | BSD-3-Clause | HTTP 集成测试，不参与检测 |
+
+Python 传递依赖含 Starlette、Pydantic、AnyIO 等，精确版本见锁文件；具体分发条款以
+各安装包内许可证及 notices 为准。应用使用系统字体，不依赖远程字体、CDN 或外部检测服务。

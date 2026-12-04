@@ -2,7 +2,9 @@
 
 以 `core/models.py` 的类型和测试为可执行契约；本文件补充语义。
 不改变 `PROJECT_SPEC_V1.md` 的传统视觉方向。已接入 OpenCV Haar、HOG-SVM 行人及离线 IPOL 人脸适配器；
-Web 展示和跨检测器融合尚未实现。人脸实验边界见 `face_baseline.md`。
+Web 展示已通过根目录 `App/` 与 Python `web/` 适配层接入，复用下述结果协议；
+浏览器序列化、任务与预览口径见 [Vue 应用架构](vue_app.md)。跨检测器融合尚未实现。
+人脸实验边界见 `face_baseline.md` 及后续阶段记录。
 
 ## 图像与坐标
 

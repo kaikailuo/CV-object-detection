@@ -21,3 +21,8 @@ assets/
 /review_package/
 /review_package.zip
 /review_package.zip.sha256
+
+# Vue application; keep source and the dependency lockfile in Git.
+App/node_modules/
+App/dist/
+App/*.tsbuildinfo
