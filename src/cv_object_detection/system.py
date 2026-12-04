@@ -13,6 +13,8 @@ import cv2
 import numpy as np
 
 from cv_object_detection.core.models import FrameResult
+from cv_object_detection.detection.custom.haar.detector import ScanConfig
+from cv_object_detection.detection.custom.python_haar import PythonHaarFaceDetector
 from cv_object_detection.detection.manager import DetectionManager
 from cv_object_detection.detection.pedestrian_presets import (
     PEDESTRIAN_PRESETS,
@@ -40,6 +42,8 @@ def build_detection_system(
     models_dir: Path = Path("data/processed/pedestrian_models"),
     face_config: HaarConfig | None = None,
     face_model: Path | None = None,
+    face_backend: str = "opencv",
+    python_face_config: ScanConfig | None = None,
     use_public_preprocessing: bool = False,
     pedestrian_nested_suppression: bool = False,
 ) -> tuple[DetectionManager, DetectorPostprocessor, list[dict]]:
@@ -50,6 +54,8 @@ def build_detection_system(
     """
     if mode not in {"face", "pedestrian", "both"}:
         raise ValueError(f"Unknown detection mode: {mode}")
+    if face_backend not in {"opencv", "python"}:
+        raise ValueError(f"Unknown face backend: {face_backend}")
     if pedestrian_nested_suppression and (
         mode == "face" or pedestrian_preset != "two_stage_best"
     ):
@@ -60,7 +66,14 @@ def build_detection_system(
     policies = {}
     models = []
     if mode in {"face", "both"}:
-        face = OpenCVHaarFaceDetector(face_config, model_path=face_model)
+        if face_backend == "python":
+            if face_model is None:
+                raise ValueError("Python face backend requires a project-trained JSON model")
+            if face_config is not None:
+                raise ValueError("Use python_face_config for the Python face backend")
+            face = PythonHaarFaceDetector(face_model, python_face_config)
+        else:
+            face = OpenCVHaarFaceDetector(face_config, model_path=face_model)
         manager.register(face, use_public_preprocessing=use_public_preprocessing)
         models.append({**face.metadata(), "model_path": str(face.model_path.resolve())})
     if mode in {"pedestrian", "both"}:
@@ -131,6 +144,9 @@ def main(argv: list[str] | None = None) -> None:
         help="Opt-in lower-body duplicate heuristic for two_stage_best; off by default",
     )
     parser.add_argument("--face-model", type=Path)
+    parser.add_argument("--face-backend", choices=("opencv", "python"), default="opencv")
+    parser.add_argument("--python-face-stride", type=int, default=4)
+    parser.add_argument("--python-face-min-support", type=int, default=1)
     parser.add_argument("--face-cascade", choices=("default", "alt"), default="default")
     parser.add_argument("--face-scale-factor", type=float, default=1.1)
     parser.add_argument("--face-min-neighbors", type=int, default=3)
@@ -169,9 +185,17 @@ def main(argv: list[str] | None = None) -> None:
                 args.face_min_neighbors,
                 (args.face_min_size,) * 2,
                 args.face_equalize_hist,
-            ),
-            face_model=args.face_model
-            or Path(cv2.data.haarcascades) / f"haarcascade_frontalface_{args.face_cascade}.xml",
+            ) if args.face_backend == "opencv" else None,
+            face_backend=args.face_backend,
+            python_face_config=ScanConfig(
+                scale_factor=args.face_scale_factor,
+                stride=args.python_face_stride,
+                min_support=args.python_face_min_support,
+            ) if args.face_backend == "python" else None,
+            face_model=(args.face_model
+                        or Path(cv2.data.haarcascades)
+                        / f"haarcascade_frontalface_{args.face_cascade}.xml")
+            if args.face_backend == "opencv" else args.face_model,
             use_public_preprocessing=bool(preprocessing),
             pedestrian_nested_suppression=args.pedestrian_nested_suppression,
         )
