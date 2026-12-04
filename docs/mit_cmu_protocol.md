@@ -2,6 +2,8 @@
 
 版本：landmark_square_v1_unreviewed。2026-12-01 在运行评价前定义。
 
+2026-12-04 完成原始记录/几何一致性核验及全量联系表筛查，见[标注框审核记录](mit_cmu_annotation_audit.md)。未发现坐标读取或公式执行错误，但派生框尚未被验证为完整脸部边界；本协议继续保持 unreviewed，不因筛查而升级为正式 GT，也不修改既有门限或标注。
+
 ## 数据及使用范围
 
 仅选择官方 images.tar 的 test(A)、test-low(B)、newtest(C)，不将 rotated 混入正面人脸指标。
