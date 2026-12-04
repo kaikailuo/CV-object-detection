@@ -111,6 +111,20 @@ def _feature_matrix(samples: list[GrayImage], features: tuple[HaarFeature, ...])
 
 
 def train_stage(positives, negatives, features, config, *, validation=None):
+    groups = [("training positives", positives), ("training negatives", negatives)]
+    if validation is not None:
+        if len(validation) != 2:
+            raise ValueError("Stage calibration requires positive and negative validation groups")
+        groups.extend(zip(
+            ("validation positives", "validation negatives"), validation, strict=True,
+        ))
+    for name, samples in groups:
+        if not samples:
+            raise ValueError(f"Stage requires nonempty {name}")
+        if any((sample.width, sample.height) != (config.window_size, config.window_size)
+               for sample in samples):
+            raise ValueError(f"Stage {name} must match the configured square window size "
+                             f"{config.window_size}x{config.window_size}")
     search = None
     try:
         if config.workers > 1:

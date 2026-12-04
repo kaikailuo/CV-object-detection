@@ -95,7 +95,11 @@ def detect_file(model_path, image_path, output, config):
 def evaluate_manifest(model_path, manifest_path, output, config, threshold=0.5):
     model = load_model(model_path)
     training = json.loads(model_path.read_text(encoding="utf-8"))["training"]
-    training_hashes = {s["sha256"] for s in training.get("sources", [])}
+    # Provenance includes evaluation-only sources as well as fitted/calibration data.
+    # Only an explicit evaluation-only role is exempt; legacy/unknown roles remain
+    # protected so missing metadata cannot silently disable leakage checks.
+    training_hashes = {s["sha256"] for s in training.get("sources", [])
+                       if s.get("role") != "development_evaluation"}
     document = json.loads(manifest_path.read_text(encoding="utf-8"))
     if not isinstance(document, dict) or not isinstance(document.get("images"), list):
         raise ValueError("Evaluation manifest requires an images array")
