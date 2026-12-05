@@ -194,3 +194,30 @@ pedestrian.json 中保留的实际enhanced规则：
 完整真实训练需要合法数据与足够CPU/内存；预设预算不是性能承诺，也不保证达到阶段目标。本次整理没有执行真实数据训练或参数搜索。摄像头、桌面窗口、持续弱光及全量INRIA训练仍需在目标环境验收。处理FPS、单帧处理时间与传感器到显示延迟不同，输出播放FPS不能作为检测速度。
 
 项目自身许可证尚未确定。NumPy/SciPy/scikit-learn/joblib/threadpoolctl遵循各自许可；OpenCV主库为Apache-2.0，opencv-python打包层为MIT，wheel二进制组件另有条款。Default Haar XML文件头含Rainer Lienhart及Intel许可声明，不能只套用主库许可。源码未复制第三方完整实现或权重；使用依赖和数据时保留原LICENSE/NOTICE及引用。[OpenCV模型来源](https://github.com/opencv/opencv/blob/4.12.0/data/haarcascades/haarcascade_frontalface_default.xml)、[scikit-learn](https://scikit-learn.org/1.7/)及数据说明提供可追溯入口。
+
+
+## 可选 Vue Web 应用
+
+可选应用层复用现有 Pipeline 和 JSON 配置，提供视频上传、后端摄像头、SSE 预览、任务停止、历史逐帧回看、结果下载与同输入任务对比。对比展示运行数据，不提供标注准确率评价。核心 CLI 无需 Web 依赖。
+
+需要 Node.js ≥ 22.12；以下命令均在仓库根目录执行：
+
+```powershell
+python -m pip install -r requirements-web.lock
+npm ci --prefix App
+npm run typecheck --prefix App
+npm run build --prefix App
+python -m src.web
+```
+
+访问 http://127.0.0.1:8000 。服务仅监听本机。可用参数：`--port 8001`、`--data-dir <目录>`、`--models-dir <目录>`、`--opencv-threads 4`；安装后也可执行 `cv-web`。
+
+默认 enhanced 需前文训练生成的全部兼容资源，缺失时明确报错，不自动降级。免训练演示请显式选择 baseline 或仅人脸模式。Web 不提供自研 Haar 选择，其独立 CLI 保持不变。界面参数只用于本次运行，不写回 JSON。能力接口提供当前配置默认值及资源加载状态。
+
+运行产物默认位于 `data/outputs/web_app/`，模型目录从现有配置解析。摄像头是后端主机设备；关闭服务将停止任务并释放 Pipeline 资源，重启恢复历史记录，将未完成任务标记中断。
+
+处理 FPS 仅覆盖算法处理；主循环吞吐还包含采集、编码及预览回调；SSE 与浏览器绘制有额外开销。输出视频播放 FPS 使用输入标称值，摄像头录像固定 25 FPS，不代表检测速度。
+
+Web 扩展沿用前文 Python 3.11–3.13 环境。`requirements-web.lock` 另含 HTTP 验证依赖（web-test），不会加入基础推理依赖。前端构建产物不随源码提交；未构建时根地址仅返回构建提示。可用 `--frontend-dir <目录>` 指定已有构建目录。
+
+默认模型目录为 `data/models/pedestrian/`，enhanced 需要配置指定的 `train_box_calibration.npz`、`inria_hnm_linear_svm.npz` 和 `inria_stage2_multifeature_svm.npz`；本交付不附带这些训练产物。OpenCV 人脸 XML 来自 opencv-python 安装包，baseline 使用 OpenCV 内置 SVM，无需另下载自主权重。所有相对路径均以启动时的仓库根目录为基准；前端开发方式见 App/README.md，生产展示使用上述构建后由 FastAPI 托管的方式。

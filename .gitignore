@@ -24,3 +24,8 @@ data/*
 *.mp4
 *.avi
 *.zip
+
+# Optional Vue application
+App/node_modules/
+App/dist/
+App/*.tsbuildinfo
