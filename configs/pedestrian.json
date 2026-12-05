@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "default_preset": "v4",
+  "default_preset": "enhanced",
   "hog": {
     "win_size": [
       64,
@@ -102,7 +102,7 @@
       "nms_method": "none",
       "nms_iou_threshold": 0.45
     },
-    "v4": {
+    "enhanced": {
       "win_stride": [
         8,
         8
@@ -254,7 +254,7 @@
     }
   },
   "provenance": {
-    "definition": "Existing V4 two_stage_best inference and INRIA Train training implementation",
+    "definition": "Existing enhanced two-stage enhanced inference and INRIA Train training implementation",
     "historical_selected_c_and_alpha": "Estimated by training, stored only in NPZ; never preset as learned values",
     "original_environment_versions": null,
     "unverified": "Original training execution chain and exact scikit-learn environment not fully documented",

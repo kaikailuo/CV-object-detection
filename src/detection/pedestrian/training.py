@@ -256,13 +256,13 @@ def train_hnm_linear_svm(
 def train_stage2_multifeature_svm(
     dataset_root: Path,
     output_dir: Path,
-    v3_weights_path: Path,
+    stage1_weights_path: Path,
     margins: tuple[float, float, float, float],
     settings: dict,
     dataset: dict | None = None,
 ) -> tuple[Path, float, list[str]]:
-    """基于 V3 阶段一提案分布，在 INRIA Train 上训练二阶段多特征精排 Linear SVM。"""
-    logger.info("步骤 3/3：开始收集 Train 阶段一提案特征并训练二阶段多特征精排模型（V4）...")
+    """基于 第一阶段 阶段一提案分布，在 INRIA Train 上训练二阶段多特征精排 Linear SVM。"""
+    logger.info("步骤 3/3：开始收集 Train 阶段一提案特征并训练二阶段多特征精排模型（enhanced）...")
     dataset = dataset or load_config("dataset")["datasets"]["inria"]
     options = settings["training"]["stage2"]
     seed = settings["training"]["seed"]
@@ -277,14 +277,14 @@ def train_stage2_multifeature_svm(
     pos_features: list[np.ndarray] = [
         extract_feature(extract_center_64x128(read_inria_image(p))) for p in pos_crop_paths
     ]
-    # 构造仅执行 Stage-1 的 V3 检测器（用较低门限收集候选提案，以覆盖训练分布）
+    # 构造仅执行 Stage-1 的 第一阶段 检测器（用较低门限收集候选提案，以覆盖训练分布）
     stage1_det = HogSvmPedestrianDetector(
         make_detector_config(
             settings,
             options["proposal_detector"],
-            detector_id="stage1_for_v4_train",
+            detector_id="stage1_for_enhanced_train",
             model_source="custom_linear_svm",
-            weights_path=v3_weights_path,
+            weights_path=stage1_weights_path,
             shrink_left=s_left,
             shrink_right=s_right,
             shrink_top=s_top,
@@ -452,7 +452,7 @@ def train_stage2_multifeature_svm(
                 f"C={c_val} (最优 α={best_alpha_for_c:.2f} -> AP={best_ap_for_c * 100:.2f}%)"
             )
 
-    # 将内部验证样本合并回全量 Train 数据集重新拟合最终 V4 模型
+    # 将内部验证样本合并回全量 Train 数据集重新拟合最终 enhanced 模型
     if val_records:
         val_pos_feats = [r[2] for r in val_records if r[0]]
         val_neg_feats = [r[2] for r in val_records if not r[0]]
@@ -506,7 +506,7 @@ def train_stage2_multifeature_svm(
         f"seconds={elapsed}",
     ]
     logger.info(
-        "V4 二阶段精排模型已保存至 %s（C=%.3f, 推荐 alpha=%.2f, 耗时 %.1fs）",
+        "enhanced 二阶段精排模型已保存至 %s（C=%.3f, 推荐 alpha=%.2f, 耗时 %.1fs）",
         weights_path,
         best_c,
         best_alpha,

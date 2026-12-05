@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "default_backend": "opencv",
-  "default_training_preset": "prototype",
+  "default_training_preset": "standard",
   "opencv": {
     "cascade": "default",
     "scale_factor": 1.1,
@@ -46,7 +46,7 @@
         "mining_max_iou": 0.3
       }
     },
-    "prototype": {
+    "lightweight": {
       "status": "matches_previously_executed_training_configuration_no_model_included",
       "observed_structure": {
         "candidate_features": 2056,
@@ -75,7 +75,7 @@
         "mining_max_iou": 0.3
       }
     },
-    "course-large": {
+    "standard": {
       "status": "unexecuted_training_budget_not_a_trained_model",
       "parameters": {
         "window_size": 24,

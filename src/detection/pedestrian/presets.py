@@ -1,4 +1,4 @@
-"""Configured baseline and V4 assembly; learned parameters only come from NPZ."""
+"""Configured baseline and enhanced assembly; learned parameters only come from NPZ."""
 
 import json
 from pathlib import Path
@@ -10,7 +10,7 @@ from src.detection.pedestrian.detector import HogSvmPedestrianConfig, HogSvmPede
 from src.postprocessing.nms import ClassAwareNMSPostprocessor
 from src.postprocessing.results import ValidateResults
 
-PEDESTRIAN_PRESETS = ("baseline", "v4")
+PEDESTRIAN_PRESETS = ("baseline", "enhanced")
 
 
 def make_detector_config(settings: dict, parameters: dict, **overrides):
@@ -63,7 +63,7 @@ def build_preset_detector_and_postprocessor(
     missing = [str(p) for p in paths.values() if not p.is_file()]
     if missing:
         raise FileNotFoundError(
-            "V4 resources missing: "
+            "enhanced resources missing: "
             + ", ".join(missing)
             + ". Run python -m src.detection.pedestrian.cli train (after preparing INRIA). "
             "For an explicit pretrained demonstration use --pedestrian-preset baseline; "
@@ -84,8 +84,8 @@ def build_preset_detector_and_postprocessor(
         raise ValueError("Invalid learned fusion alpha")
     config = make_detector_config(
         settings,
-        settings["inference"]["v4"],
-        detector_id="pedestrian_v4_twostage",
+        settings["inference"]["enhanced"],
+        detector_id="pedestrian_enhanced",
         model_source="custom_linear_svm",
         weights_path=paths["stage1"],
         stage2_verifier_path=paths["stage2"],

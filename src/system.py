@@ -39,7 +39,7 @@ def _file_metadata(path: Path) -> dict:
 def build_detection_system(
     mode: str,
     *,
-    pedestrian_preset: str = "v4",
+    pedestrian_preset: str = "enhanced",
     models_dir: Path | None = None,
     face_config: HaarConfig | None = None,
     face_model: Path | None = None,
@@ -56,8 +56,8 @@ def build_detection_system(
         raise ValueError(f"Unknown detection mode: {mode}")
     if face_backend not in {"opencv", "python"}:
         raise ValueError(f"Unknown face backend: {face_backend}")
-    if pedestrian_nested_suppression and (mode == "face" or pedestrian_preset != "v4"):
-        raise ValueError("Nested suppression requires V4 pedestrian/both mode")
+    if pedestrian_nested_suppression and (mode == "face" or pedestrian_preset != "enhanced"):
+        raise ValueError("Nested suppression requires enhanced pedestrian/both mode")
     manager = DetectionManager()
     policies = {}
     models = []
@@ -136,7 +136,7 @@ def build_detection_system(
                 "resources": resources,
                 "external_postprocessor": type(policy).__name__,
                 "score_type": "hog_multifeature_svm_fusion"
-                if pedestrian_preset == "v4"
+                if pedestrian_preset == "enhanced"
                 else "svm_decision",
                 "score_is_probability": False,
             }
@@ -158,7 +158,7 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument(
         "--pedestrian-nested-suppression",
         action="store_true",
-        help="Opt-in lower-body duplicate heuristic for V4; off by default",
+        help="Opt-in lower-body duplicate heuristic for enhanced; off by default",
     )
     parser.add_argument("--face-model", type=Path)
     parser.add_argument("--face-backend", choices=("opencv", "python"))

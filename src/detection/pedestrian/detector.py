@@ -79,7 +79,7 @@ class HogSvmPedestrianConfig:
 def create_opencv_default_baseline_config(
     *, detector_id: str = "hog_svm_baseline"
 ) -> HogSvmPedestrianConfig:
-    """创建 V0 OpenCV 官方默认基线配置（关闭一切自定义校准与专属预处理）。"""
+    """创建 免训练 OpenCV 官方默认基线配置（关闭一切自定义校准与专属预处理）。"""
     return HogSvmPedestrianConfig(
         detector_id=detector_id,
         model_source="opencv_default",

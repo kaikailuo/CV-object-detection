@@ -2,7 +2,7 @@
 
 北京邮电大学 2026 年计算机视觉课程设计第 5 题。系统使用传统视觉方法检测人脸和行人，支持视频/摄像头输入、逐帧检测、结果整理、窗口展示和带框视频输出，不使用深度学习或大模型。
 
-本工程交付完整源码、训练流程及 JSON 预设，**不附带自主训练模型、标定参数、checkpoint、数据集或实验结果**。OpenCV 自带预训练模型通过依赖安装取得；V4 行人模型与自主 Haar JSON 需要使用者训练生成。
+本工程交付完整源码、训练流程及 JSON 预设，**不附带自主训练模型、标定参数、checkpoint、数据集或实验结果**。OpenCV 自带预训练模型通过依赖安装取得；enhanced 行人模型与自主 Haar JSON 需要使用者训练生成。
 
 ## 系统架构与算法来源
 
@@ -16,10 +16,10 @@
 | 人脸免训练推理 | OpenCV CascadeClassifier + 安装包自带 frontalface_default XML，第三方预训练模型 |
 | 自主 Haar | 本项目标准库代码实现直立 Haar、积分图/平方积分图、Discrete AdaBoost 树桩、验证驱动级联、HNM、CPU 多进程搜索、多尺度滑窗、分组、JSON 保存加载及评价 |
 | 行人免训练 baseline | OpenCV HOG + 内置 Default People SVM，无需自主训练资源 |
-| 行人 V4 | OpenCV HOG 与多尺度扫描、scikit-learn LinearSVC 训练；项目代码组织两轮 HNM、训练集边框标定、HOG/LBP/LAB 二阶段特征、标准化、评分融合与后处理 |
+| 行人 enhanced | OpenCV HOG 与多尺度扫描、scikit-learn LinearSVC 训练；项目代码组织两轮 HNM、训练集边框标定、HOG/LBP/LAB 二阶段特征、标准化、评分融合与后处理 |
 | 工程封装 | 本项目组织公共协议、采集、预处理、调度、坐标还原、后处理和渲染；解码、绘图、编码调用 OpenCV |
 
-方法依据为 [Viola and Jones, Robust Real-Time Face Detection, IJCV 2004](https://faculty.cc.gatech.edu/~hic/CS7616/Papers/Viola-Jones-2004.pdf)。自研实现存在粗网格特征子集、有界挖掘、独立归一化/分组等简化，不能称为原论文或 OpenCV 的完全复现。OpenCV 使用其[级联检测 API](https://docs.opencv.org/4.12.0/db/d28/tutorial_cascade_classifier.html)，V4 是本项目既有传统二阶段方案，不是 Viola–Jones。
+方法依据为 [Viola and Jones, Robust Real-Time Face Detection, IJCV 2004](https://faculty.cc.gatech.edu/~hic/CS7616/Papers/Viola-Jones-2004.pdf)。自研实现存在粗网格特征子集、有界挖掘、独立归一化/分组等简化，不能称为原论文或 OpenCV 的完全复现。OpenCV 使用其[级联检测 API](https://docs.opencv.org/4.12.0/db/d28/tutorial_cascade_classifier.html)，enhanced 是本项目既有传统二阶段方案，不是 Viola–Jones。
 
 所有框统一为原图像素、左上角原点、零基半开 xyxy。结果保留类别、检测器和 score_type；Haar level weight、Haar 最后一级 margin、SVM 决策值不是概率，不直接跨检测器排序或融合。
 
@@ -35,7 +35,7 @@ src/
   detection/
     base.py / manager.py   检测接口及顺序调度
     haar/                  OpenCV/自主检测器、完整训练及推理核心、CLI
-    pedestrian/            V4/baseline、特征、标定、训练及 CLI
+    pedestrian/            enhanced/baseline、特征、标定、训练及 CLI
   datasets/                CBCL/MIT+CMU/INRIA 准备与适配
   evaluation/              框匹配、人脸/行人指标
   pipeline/                处理流程与资源释放
@@ -44,7 +44,7 @@ src/
   system.py                视频系统入口
 configs/
   face.json                参考结构、OpenCV推理参数、自研训练预设
-  pedestrian.json          V4/baseline、HOG、多特征、标定、HNM、SVM及融合规则
+  pedestrian.json          enhanced/baseline、HOG、多特征、标定、HNM、SVM及融合规则
   dataset.json             数据路径、版本、来源和准备/划分规则
 data/
   README.md                数据获取与组织说明；其余内容均由本地生成
@@ -60,7 +60,7 @@ python -m venv .venv
 .venv/Scripts/python.exe -m pip install .
 ```
 
-生产推理依赖锁定 NumPy 2.2.6、opencv-python 4.12.0.88。V4 训练额外需要：
+生产推理依赖锁定 NumPy 2.2.6、opencv-python 4.12.0.88。enhanced 训练额外需要：
 
 ```powershell
 .venv/Scripts/python.exe -m pip install ".[training]"
@@ -108,10 +108,10 @@ face.json 分开保存 references、opencv、training_presets、scan。reference
 | Viola–Jones 2004 |24×24|论文约160000矩形特征|38|6060个选中特征|文献结构；各级预算不固定 |
 | OpenCV frontalface_default |24×24|原训练池未知；XML保存2913个特征|25|2913个弱分类器|第三方已训练 XML；每级9–211个 |
 | smoke |24×24|step4，至多256，实际256|至多3|每级至多8，总预算至多24|小流程训练预算，不是可靠人脸模型 |
-| prototype（默认自研训练预设）|24×24|step3，上限4096，实际2056|至多6|每级至多64，总预算384|参数对应既有原型；不随交付附模型 |
-| course-large |24×24|step2，上限4096，实际4096|至多10|每级至多96，总预算960|未执行的较大预算，不代表已训练模型 |
+| lightweight|24×24|step3，上限4096，实际2056|至多6|每级至多64，总预算384|参数对应既有原型；不随交付附模型 |
+| standard（默认自研训练预设）|24×24|step2，上限4096，实际4096|至多10|每级至多96，总预算960|未执行的较大预算，不代表已训练模型 |
 
-候选池数量和最终弱分类器数是不同概念。训练可能因验证目标、负池耗尽或预算提前结束，不保证凑齐级数/分类器数，更不能用规模推断精度。prototype/course-large 使用阶段命中目标0.995、条件误检目标0.5；累计召回下限0.95、累计误检目标0.02，若预算耗尽未达标会如实记录。HNM 为有界、确定顺序采样及去重。并行 workers 可显式限制，建议按CPU/内存选择。
+候选池数量和最终弱分类器数是不同概念。训练可能因验证目标、负池耗尽或预算提前结束，不保证凑齐级数/分类器数，更不能用规模推断精度。lightweight/standard 使用阶段命中目标0.995、条件误检目标0.5；累计召回下限0.95、累计误检目标0.02，若预算耗尽未达标会如实记录。HNM 为有界、确定顺序采样及去重。并行 workers 可显式限制，建议按CPU/内存选择。
 
 OpenCV 人脸推理默认 scale=1.1、minNeighbors=3、minSize=24×24、灰度、不均衡；固定 Default XML 通过内容哈希识别，并应用 level weight>=1.0。Alt 可选但没有同一分数门限；不把两模型评分当概率。
 
@@ -120,7 +120,7 @@ OpenCV 人脸推理默认 scale=1.1、minNeighbors=3、minSize=24×24、灰度�
 先按 [data/README.md](data/README.md) 准备 CBCL、MIT+CMU 和 INRIA。完整验证驱动原型入口：
 
 ```powershell
-.venv/Scripts/python.exe -m src.datasets.cli prepare-haar --preset prototype
+.venv/Scripts/python.exe -m src.datasets.cli prepare-haar --preset standard
 .venv/Scripts/python.exe -S -m src.detection.haar.cli train --prepared data/processed/haar --workers 4 --output data/models/haar
 .venv/Scripts/python.exe -m src.detection.haar.cli evaluate --model data/models/haar/model.json --prepared data/processed/haar --output data/outputs/haar_evaluation
 ```
@@ -158,34 +158,34 @@ prepare-haar 从 JSON 读取路径和划分，生成 PGM 窗口、PLAN.json 和 
 .venv/Scripts/python.exe -m src.evaluation.face --allow-derived-boxes --output data/outputs/opencv_face_evaluation
 ```
 
-## V4 标定、完整训练与推理
+## enhanced 标定、完整训练与推理
 
-V4 目标方案需要三类训练产物：train_box_calibration.npz、inria_hnm_linear_svm.npz、inria_stage2_multifeature_svm.npz，默认输出 data/models/pedestrian。四个边距、SVM权重、标准化均值/标准差及融合alpha都从训练产物加载，不写入预设冒充训练结果。
+enhanced 目标方案需要三类训练产物：train_box_calibration.npz、inria_hnm_linear_svm.npz、inria_stage2_multifeature_svm.npz，默认输出 data/models/pedestrian。四个边距、SVM权重、标准化均值/标准差及融合alpha都从训练产物加载，不写入预设冒充训练结果。
 
 ```powershell
 # 可单独执行标定检查（与完整训练使用不同的新输出目录）
 .venv/Scripts/python.exe -m src.detection.pedestrian.cli calibrate --output data/models/calibration
 # 完整训练：重新估计标定 → 第一阶段SVM与两轮HNM → 二阶段SVM及融合校准
 .venv/Scripts/python.exe -m src.detection.pedestrian.cli train
-# 训练完毕才能执行V4
-.venv/Scripts/python.exe -m src.system --video input.mp4 --mode pedestrian --pedestrian-preset v4 --output data/outputs/pedestrian_v4
-.venv/Scripts/python.exe -m src.system --video input.mp4 --mode both --pedestrian-preset v4 --output data/outputs/both_v4
+# 训练完毕才能执行enhanced
+.venv/Scripts/python.exe -m src.system --video input.mp4 --mode pedestrian --pedestrian-preset enhanced --output data/outputs/pedestrian_enhanced
+.venv/Scripts/python.exe -m src.system --video input.mp4 --mode both --pedestrian-preset enhanced --output data/outputs/both_enhanced
 # 开发评价；Test历史已暴露，不视为新的独立测试
-.venv/Scripts/python.exe -m src.detection.pedestrian.cli evaluate --preset v4 --output data/outputs/v4_evaluation
+.venv/Scripts/python.exe -m src.detection.pedestrian.cli evaluate --preset enhanced --output data/outputs/enhanced_evaluation
 ```
 
-V4 是行人默认目标配置。缺失资源会给出训练指引并失败；免训练演示必须显式 baseline，不自动替换V4。--models-dir可加载另一训练输出目录。
+enhanced 是行人默认目标配置。缺失资源会给出训练指引并失败；免训练演示必须显式 baseline，不自动替换enhanced。--models-dir可加载另一训练输出目录。
 
-pedestrian.json 中保留的实际V4规则：
+pedestrian.json 中保留的实际enhanced规则：
 
 - 标准HOG窗口64×128，block16×16/stride8×8/cell8×8/9bins，gamma=False。
 - Train标准裁剪取中心64×128；每负图初采10窗；Train内部80/20选择C∈{0.005,0.01,0.05}；两轮HNM各图最多25窗、每轮最多18000，门限-0.2；3次拟合迭代预算6000/6000/8000。
 - 标定用Train全图：匹配IoU>=0.30、至少20对，中位数裁剪到[0,0.30]，水平对称平均并保留4位小数。这些是估计规则，四个估计结果不在JSON内。
 - 二阶段6676维：Fine HOG3780、Coarse HOG756、Uniform LBP1888、空间LAB252；训练特征按均值/标准差标准化。提案训练门限-0.5、scale1.05、border0.06、不做额外通用预处理；每5张提案图留1张内部校准；IoU>=0.5为正、<0.08为负。
 - 二阶段C∈{0.001,0.005,0.02}，alpha∈{0,0.25,0.4,0.5,0.65,0.8,1}，以内部提案AP选择，再合并提案样本重拟合。融合为(1-alpha)*stage1+alpha*stage2，alpha从NPZ读取。若没有内部校准提案，沿用配置中明确标记的fallback预算值并在产物记录未校准，不冒充学习所得。
-- V4推理使用scale1.03、hitThreshold=-0.4、Gaussian专属预处理、border0.06、group0；内层与原外层weighted-cluster处理及IoU0.45均保留，展示融合分>=0，二阶段分>=0。该两层处理是既有V4定义，不将V1b的单次Greedy NMS套用到V4。
+- enhanced推理使用scale1.03、hitThreshold=-0.4、Gaussian专属预处理、border0.06、group0；内层与原外层weighted-cluster处理及IoU0.45均保留，展示融合分>=0，二阶段分>=0。该两层处理是既有enhanced定义，保持其两阶段处理定义。
 
-参数依据是既有V4训练和推理实现。原脚本未显式指定的LinearSVC求解选项在配置中按锁定的scikit-learn 1.7.2默认值列出，历史环境对应值未获确认，不宣称已恢复原始训练执行环境。其内部校准仅留出部分提案；第一阶段与标准正裁剪仍使用全部Train，随机负窗补充也未按源图完整隔离，因此不是严格场景独立验证。训练入口不读取Test，但这不能等同于独立泛化验收。行人评价沿用得分排序的贪心IoU匹配、AP/FPPI/MR指标；Haar固定工作点评价使用最大数量匹配，两种协议不可隐式混用。AP基于已经过门限和后处理的输出，不代表未过滤提案的完整评分曲线。配置变更后应重新训练；新产物记录特征/HOG schema，推理拒绝不匹配配置。
+参数依据是既有enhanced训练和推理实现。原脚本未显式指定的LinearSVC求解选项在配置中按锁定的scikit-learn 1.7.2默认值列出，历史环境对应值未获确认，不宣称已恢复原始训练执行环境。其内部校准仅留出部分提案；第一阶段与标准正裁剪仍使用全部Train，随机负窗补充也未按源图完整隔离，因此不是严格场景独立验证。训练入口不读取Test，但这不能等同于独立泛化验收。行人评价沿用得分排序的贪心IoU匹配、AP/FPPI/MR指标；Haar固定工作点评价使用最大数量匹配，两种协议不可隐式混用。AP基于已经过门限和后处理的输出，不代表未过滤提案的完整评分曲线。配置变更后应重新训练；新产物记录特征/HOG schema，推理拒绝不匹配配置。
 
 ## 能力与使用限制
 

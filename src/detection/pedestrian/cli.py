@@ -1,4 +1,4 @@
-"""Train/calibrate V4 resources or evaluate the configured pedestrian detector."""
+"""Train/calibrate enhanced resources or evaluate the configured pedestrian detector."""
 
 import argparse
 import json
@@ -17,7 +17,7 @@ def main(argv=None):
     parser.add_argument("--dataset-root", type=Path)
     parser.add_argument("--output", type=Path)
     parser.add_argument("--models-dir", type=Path)
-    parser.add_argument("--preset", choices=("baseline", "v4"), default="v4")
+    parser.add_argument("--preset", choices=("baseline", "enhanced"), default="enhanced")
     parser.add_argument("--split", choices=("Train", "Test"), default="Test")
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")

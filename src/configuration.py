@@ -65,7 +65,7 @@ def validate_pedestrian(document: dict) -> None:
     try:
         hog = create_hog(document["hog"])
         if hog.getDescriptorSize() != 3780:
-            raise ValueError("V4 first-stage model contract requires 3780 HOG dimensions")
+            raise ValueError("enhanced first-stage model contract requires 3780 HOG dimensions")
         extractor = FeatureExtractor(document["features"])
         features = document["features"]
         dimension = (
@@ -89,7 +89,7 @@ def validate_pedestrian(document: dict) -> None:
     if not 0 <= calibration["ratio_min"] <= calibration["ratio_max"] < 0.5:
         raise ValueError("Calibration margin range must be within [0,0.5)")
     if document["hog"]["win_size"] != [64, 128]:
-        raise ValueError("V4 training requires the existing 64x128 window contract")
+        raise ValueError("enhanced training requires the existing 64x128 window contract")
     stage1 = document["training"]["stage1"]
     stage2 = document["training"]["stage2"]
     if not 0 < stage1["train_fraction"] < 1:

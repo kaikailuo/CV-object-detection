@@ -55,7 +55,7 @@ prepare-haar按原始图片哈希分组排序，校准图用于提取验证正�
 
 ## INRIA Person
 
-用途：V4的Train标定、标准HOG窗口训练、两轮HNM、二阶段训练；其Train/neg也为自主Haar提供背景。参考[原始项目入口](https://pascal.inrialpes.fr/data/human/)，引用 N. Dalal and B. Triggs, *Histograms of Oriented Gradients for Human Detection*, CVPR 2005。
+用途：enhanced的Train标定、标准HOG窗口训练、两轮HNM、二阶段训练；其Train/neg也为自主Haar提供背景。参考[原始项目入口](https://pascal.inrialpes.fr/data/human/)，引用 N. Dalal and B. Triggs, *Histograms of Oriented Gradients for Human Detection*, CVPR 2005。
 
 既有数据由项目负责人提供，原压缩包的下载URL、版本校验及原训练环境证据不完整，不能编造为已认证归档。dataset.json因此将download_url置为null，不提供来源不明的自动下载。请从原发布者/已获许可的课程提供方取得数据，核对许可后解压并按以下目录组织；原站当前可用性受其维护状态限制。
 
@@ -79,7 +79,7 @@ data/raw/INRIAPerson/
 
 标注一基包含边界转换为原图零基半开xyxy，即(xmin-1,ymin-1,xmax,ymax)，并按既有适配器处理少量越界坐标。标准裁剪取中心64×128；旧PNG zlib头的兼容解码只在内存处理，不重写原文件。
 
-V4训练只读Train；第一阶段按既有有序80/20窗口/负图划分选择C，再使用全部Train拟合和HNM。二阶段每5张提案图留1张作内部校准，但第一阶段、标准正裁剪和随机负窗并未实现完整源图隔离，因此不是严格独立验证。Test在历史开发中已暴露，只能作开发/回归评价。
+enhanced训练只读Train；第一阶段按既有有序80/20窗口/负图划分选择C，再使用全部Train拟合和HNM。二阶段每5张提案图留1张作内部校准，但第一阶段、标准正裁剪和随机负窗并未实现完整源图隔离，因此不是严格独立验证。Test在历史开发中已暴露，只能作开发/回归评价。
 
 Haar准备按负图文件名族SHA排序取36组，各组选择首张：24张用于HNM、12张提供网格验证负窗。行人负图不等于已认证无人脸图，使用者必须人工筛查；配置保留这一限制，不夸大标注可靠性。
 
@@ -88,7 +88,7 @@ Haar准备按负图文件名族SHA排序取36组，各组选择首张：24张用
 取得三类数据并完成MIT+CMU转换后：
 
 ```powershell
-.venv/Scripts/python.exe -m src.datasets.cli prepare-haar --preset prototype
+.venv/Scripts/python.exe -m src.datasets.cli prepare-haar --preset standard
 .venv/Scripts/python.exe -S -m src.detection.haar.cli train --prepared data/processed/haar --output data/models/haar
 .venv/Scripts/python.exe -m src.detection.pedestrian.cli train
 ```
