@@ -169,5 +169,12 @@
       "stage_targets": null,
       "kind": "measured_xml_structure_training_history_not_recoverable_from_xml"
     }
+  },
+  "face_comparison": {
+    "c_model": {
+      "training_preset": "standard",
+      "path": "data/models/haar_standard/model.json",
+      "sha256": null
+    }
   }
 }

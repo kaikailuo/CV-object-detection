@@ -119,9 +119,9 @@ OpenCV 人脸推理默认 scale=1.1、minNeighbors=3、minSize=24×24、灰度�
 先按 [data/README.md](data/README.md) 准备 CBCL、MIT+CMU 和 INRIA。完整验证驱动原型入口：
 
 ```powershell
-.venv/Scripts/python.exe -m src.datasets.cli prepare-haar --preset standard
-.venv/Scripts/python.exe -S -m src.detection.haar.cli train --prepared data/processed/haar --workers 4 --output data/models/haar
-.venv/Scripts/python.exe -m src.detection.haar.cli evaluate --model data/models/haar/model.json --prepared data/processed/haar --output data/outputs/haar_evaluation
+.venv/Scripts/python.exe -m src.datasets.cli prepare-haar --preset standard --output data/processed/haar_standard
+.venv/Scripts/python.exe -S -m src.detection.haar.cli train --prepared data/processed/haar_standard --workers 4 --output data/models/haar_standard
+.venv/Scripts/python.exe -m src.detection.haar.cli evaluate --model data/models/haar_standard/model.json --prepared data/processed/haar_standard --output data/outputs/haar_evaluation
 ```
 
 prepare-haar 从 JSON 读取路径和划分，生成 PGM 窗口、PLAN.json 和 SPLIT.json；拟合与验证像素去重，按源图分配30张MIT+CMU图用于校准，其余为开发评价；24组INRIA背景用于HNM、其余12组用于背景验证。已有数据在开发中暴露过，不能称为全新独立测试。详见数据说明。
@@ -138,7 +138,7 @@ prepare-haar 从 JSON 读取路径和划分，生成 PGM 窗口、PLAN.json 和 
 自主模型的视频推理：
 
 ```powershell
-.venv/Scripts/python.exe -m src.system --video input.mp4 --mode face --face-backend python --face-model data/models/haar/model.json --output data/outputs/haar_video
+.venv/Scripts/python.exe -m src.system --video input.mp4 --mode face --face-backend python --face-model data/models/haar_standard/model.json --output data/outputs/haar_video
 ```
 
 自定义评价清单使用相对清单路径、原图半开xyxy，例如：
@@ -250,7 +250,9 @@ B/C 实际共享 `image.py` 的 `GrayImage` 图像表示，以及 `features.py` 
 遵循 [数据目录规范](data/README.md)：原始数据放 `data/raw/`，准备文件放 `data/processed/`，模型放 `data/models/`，输出放 `data/outputs/`，均不随代码交付。模型和数据须从有权使用的来源取得，保留原始许可与引用。
 
 - XML 默认读取 `opencv-python==4.12.0.88` 安装包中的 `haarcascade_frontalface_default.xml`，也可用 `--xml` 指定原文件。SHA256：`0f7d4527844eb514d4a4948e822da90fbb16a34a0bbbbc6adc6498747a5aafb0`。
-- `--model-c` 指定固定六级自主 Haar 模型 JSON，SHA256：`45ca361aa062acc1cf22ff0a460726ae78224a561d82c48548a013b7b27fa210`。
+- C 默认读取 `configs/face.json` 的 `face_comparison.c_model`：`training_preset=standard`、`path=data/models/haar_standard/model.json`、`sha256=null`。Standard 训练产物尚未生成，不预填哈希，也不回退到旧六级 Lightweight 模型。缺失时入口明确报错并给出准备、训练命令。
+- Standard 的8192候选特征、15级、每级96个弱分类器、总计1440个均为训练预算；实际结构由训练及提前停止决定，不要求达到预算。模型仍使用原有 `model.py` / `detector.py` 自主 Haar 推理路径。
+- 可用 `--model-c` 显式指定另一位置的 Standard 产物，用 `--face-config` 指定资产配置。加载时校验 JSON 模型结构及训练元数据中的完整 Standard 参数（允许 workers 不同）；旧 Lightweight 参数不匹配会被拒绝。每次运行生成 `MODEL_C_IDENTITY.json`，记录实际文件 SHA256、训练参数、特征数、逐级弱数和停止原因。生成并确认模型后，可将实际哈希填入 `face_comparison.c_model.sha256` 锁定文件；非空时不匹配即报错。`null` 表示尚未固定可信哈希，此时结构与参数校验不能替代字节级来源认证。
 - `--split` 指定固定 `SPLIT.json`，SHA256：`4217ae5da6d2cc74dde0b860d6aeccb4c78e4460f27fa336acf0a54c0d195bbc`。需包含 `development_images`（每行有 image_id、path、sha256、boxes）及 `sources` 来源角色；程序保留文件身份、图数、框数、去重和来源隔离检查。
 - `--data-root` 为划分中相对图片路径的根目录，默认当前项目根目录；原始图片需与记录哈希一致。仅移动资产文件位置，不改写固定划分文件。
 
@@ -261,7 +263,7 @@ B/C 实际共享 `image.py` 的 `GrayImage` 图像表示，以及 `features.py` 
 以下路径为资产摆放示例。输出必须是新目录；从项目根目录执行，无需设置 PYTHONPATH。
 
 ```powershell
-.venv/Scripts/python.exe -B -m src.evaluation.face_comparison evaluate --split data/processed/e3/SPLIT.json --model-c data/models/e3/model.json --data-root . --output data/outputs/e3
+.venv/Scripts/python.exe -B -m src.evaluation.face_comparison evaluate --split data/processed/haar_standard/SPLIT.json --data-root . --output data/outputs/e3
 ```
 
 将 `evaluate` 换成 `smoke` 可运行固定三图子集；添加 `--render` 输出 GT/A/B/C 拼图。两种入口均输出 A/B/C 名称、检测引擎、模型来源和实际推理路径，以及逐图框、分数、分数类型、support、TP/FP/FN/P/R/F1/FPPI、总体指标和逐图/均值/P95 检测耗时。B/C 计时含各自缩放、金字塔、积分图、级联及候选框处理；A 含适配器及灰度三通道桥接；不含加载、公共输入准备、坐标还原和评价，不代表视频 FPS。

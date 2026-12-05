@@ -11,6 +11,9 @@ from dataclasses import asdict
 from pathlib import Path
 from time import perf_counter
 
+from src.configuration import load_config
+from src.detection.haar.cascade_search import Config
+from src.detection.haar.cascade_search import detect as detect_pretrained
 from src.detection.haar.detector import Candidate, detect
 from src.detection.haar.evaluation import (
     match_counts,
@@ -19,9 +22,15 @@ from src.detection.haar.evaluation import (
 )
 from src.detection.haar.model import load_model
 from src.detection.haar.xml_cascade import SCORE_TYPE, load_default_xml
-from src.detection.haar.cascade_search import Config, detect as detect_pretrained
 
-from .face_comparison_inputs import SCAN, load_assets, read_input, write_json
+from .face_comparison_inputs import (
+    SCAN,
+    c_model_identity,
+    load_assets,
+    read_input,
+    resolve_c_model,
+    write_json,
+)
 
 logger = logging.getLogger(__name__)
 SCAN_B = Config()
@@ -254,7 +263,14 @@ def main():
             name, help="Compare native/project Haar detectors and pretrained/project-trained models"
         )
         sub.add_argument("--split", type=Path, required=True)
-        sub.add_argument("--model-c", type=Path, required=True)
+        sub.add_argument(
+            "--model-c",
+            type=Path,
+            help="Standard C model override; default: face.json face_comparison.c_model.path",
+        )
+        sub.add_argument(
+            "--face-config", type=Path, help="Face configuration including C model asset"
+        )
         sub.add_argument("--data-root", type=Path, default=Path.cwd())
         sub.add_argument("--xml", type=Path)
         sub.add_argument("--output", type=Path, required=True)
@@ -283,11 +299,20 @@ def main():
             },
         )
         return
-    rows, xml, model = load_assets(args.split, args.model_c, args.xml)
+    try:
+        settings = load_config("face", args.face_config)
+        args.model_c = resolve_c_model(settings, args.model_c, args.face_config)
+        rows, xml, model = load_assets(
+            args.split, args.model_c, args.xml, face_settings=settings
+        )
+        identity = c_model_identity(args.model_c, settings)
+    except (OSError, ValueError, KeyError) as error:
+        parser.exit(2, f"error: {error}\n")
     if args.command == "smoke":
         rows = [r for r in rows if r["boxes"]][:2] + [r for r in rows if not r["boxes"]][:1]
     args.output.mkdir(parents=True, exist_ok=False)
     write_json(args.output / "MODEL_STRUCTURE.json", model.structure())
+    write_json(args.output / "MODEL_C_IDENTITY.json", identity)
     evaluate_rows(rows, args.output, model, xml, args.model_c, args.data_root, render=args.render)
 
 
