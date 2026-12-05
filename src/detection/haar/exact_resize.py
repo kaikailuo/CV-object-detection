@@ -1,3 +1,5 @@
+"""Fixed-point grayscale resize for the Haar engine pretrained-model path."""
+
 import math
 
 from .image import GrayImage

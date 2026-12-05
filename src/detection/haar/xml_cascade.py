@@ -1,3 +1,5 @@
+"""Pretrained XML model parsing and model-specific Haar numeric semantics."""
+
 import hashlib
 import math
 import struct

@@ -1,4 +1,6 @@
-"""Standard-library-only Haar cascade training and inference.
+"""Project Python Haar cascade engine and autonomous model training.
 
-This package deliberately does not import the application's NumPy-based contracts.
+Pretrained XML and project-trained JSON paths share image/feature/integral types;
+search, cascade evaluation and grouping retain their model-specific rules.
+The core inference paths do not call a native cascade detection API.
 """

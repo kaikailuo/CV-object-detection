@@ -1,4 +1,4 @@
-"""Standalone PGM training, detection and evaluation, without site-packages."""
+"""Project Haar detector: autonomous JSON model training, PGM detection and evaluation."""
 
 import argparse
 import hashlib

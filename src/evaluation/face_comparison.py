@@ -1,4 +1,5 @@
-"""A/B/C comparison and standalone Default XML inference."""
+"""A: OpenCV detector + pretrained model; B: project Haar detector + pretrained model;
+C: project Haar detector + project-trained model. B/C use separate model paths."""
 
 import argparse
 import hashlib
@@ -18,12 +19,33 @@ from src.detection.haar.evaluation import (
 )
 from src.detection.haar.model import load_model
 from src.detection.haar.xml_cascade import SCORE_TYPE, load_default_xml
-from src.detection.haar.cascade_search import Config, detect as detect_compatible
+from src.detection.haar.cascade_search import Config, detect as detect_pretrained
 
 from .face_comparison_inputs import SCAN, load_assets, read_input, write_json
 
 logger = logging.getLogger(__name__)
 SCAN_B = Config()
+
+BACKENDS = {
+    "A": {
+        "label": "OpenCV 原生检测器 + OpenCV 预训练模型",
+        "engine": "opencv_native_cascade",
+        "model_origin": "opencv_pretrained_xml",
+        "inference_path": "src.detection.haar.opencv_detector",
+    },
+    "B": {
+        "label": "自研 Haar 检测器 + OpenCV 预训练模型",
+        "engine": "project_python_haar",
+        "model_origin": "opencv_pretrained_xml",
+        "inference_path": "src.detection.haar.cascade_search",
+    },
+    "C": {
+        "label": "自研 Haar 检测器 + 自主训练模型",
+        "engine": "project_python_haar",
+        "model_origin": "project_trained_json",
+        "inference_path": "src.detection.haar.detector",
+    },
+}
 
 
 def original_coordinates(candidates, original_size, input_size):
@@ -53,7 +75,7 @@ def evaluate_rows(
 
     cv2.setNumThreads(1)
     cv2.ocl.setUseOpenCL(False)
-    # A delegates to OpenCV; B uses the compatible port; C keeps its own scanner.
+    # A delegates to OpenCV; B/C use project Haar inference paths for their model types.
     from src.detection.haar.opencv_detector import HaarConfig, OpenCVHaarFaceDetector
 
     adapter = OpenCVHaarFaceDetector(
@@ -103,7 +125,7 @@ def evaluate_rows(
                     elif backend == "B":
                         candidates = [
                             Candidate((x, y, x + w, y + h), item.score, item.support)
-                            for item in detect_compatible(image, model, SCAN_B)
+                            for item in detect_pretrained(image, model, SCAN_B)
                             for x, y, w, h in (item.rect,)
                         ]
                     else:
@@ -116,6 +138,7 @@ def evaluate_rows(
                     metrics = {**summarize(**counts), "fppi": counts["fp"]}
                     result = {
                         "detector_id": f"e3_{backend}",
+                        **BACKENDS[backend],
                         "score_type": score_type,
                         "score_is_probability": False,
                         "predictions": predictions,
@@ -145,6 +168,7 @@ def evaluate_rows(
         adapter.release()
     report = {
         "purpose": "development_evaluation",
+        "backends": BACKENDS,
         "image_count": len(rows),
         "gt_count": sum(len(r["boxes"]) for r in rows),
         "metrics": {
@@ -226,14 +250,18 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
     for name in ("evaluate", "smoke"):
-        sub = commands.add_parser(name, help="A/B/C development comparison")
+        sub = commands.add_parser(
+            name, help="Compare native/project Haar detectors and pretrained/project-trained models"
+        )
         sub.add_argument("--split", type=Path, required=True)
         sub.add_argument("--model-c", type=Path, required=True)
         sub.add_argument("--data-root", type=Path, default=Path.cwd())
         sub.add_argument("--xml", type=Path)
         sub.add_argument("--output", type=Path, required=True)
         sub.add_argument("--render", action="store_true")
-    single = commands.add_parser("detect-b", help="Standard-library-only PGM inference")
+    single = commands.add_parser(
+        "detect-b", help="Project Haar detector with pretrained XML on a PGM image"
+    )
     single.add_argument("--xml", type=Path, required=True)
     single.add_argument("--image", type=Path, required=True)
     single.add_argument("--output", type=Path, required=True)
@@ -243,11 +271,12 @@ def main():
         from src.detection.haar.image import read_pgm
 
         model = load_default_xml(args.xml)
-        predictions = detect_compatible(read_pgm(args.image), model, SCAN_B)
+        predictions = detect_pretrained(read_pgm(args.image), model, SCAN_B)
         args.output.mkdir(parents=True, exist_ok=False)
         write_json(
             args.output / "detections.json",
             {
+                **BACKENDS["B"],
                 "model": model.structure(),
                 "score_type": SCORE_TYPE,
                 "detections": [asdict(p) for p in predictions],

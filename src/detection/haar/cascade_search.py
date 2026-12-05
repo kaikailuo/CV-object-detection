@@ -1,3 +1,5 @@
+"""Project Python Haar engine: pretrained XML model search and postprocessing."""
+
 import math
 import sys
 from dataclasses import dataclass
