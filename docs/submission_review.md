@@ -7,7 +7,7 @@
 - main 和 origin/main 起点均为 6c417adcb8be324b8e3e83b85ef12ae841131ec9，执行 git fetch origin main 确认。main 指针未变，原工作区未切分支、未改源码；原未跟踪 MP4 保持原样，原始数据、processed.zip、历史模型和实验产物均未删除或覆盖。
 - Haar 上轮收尾已在该提交完成：2056/4096特征说明、来源角色隔离、train_stage尺寸契约。没有未提交收尾修改；整理前完整回归通过。
 - submission 位于独立 worktree `.tmp/submission`，不占用 main 工作区。分支独立，无远程上游；仅本地提交。准确提交ID可由 `git log main..submission --oneline` 查看。
-- 完成后应为 submission 无已跟踪改动（忽略的本地验证产物保留）；最终实测状态另由交付回复给出。未推送、未合并、未改写历史、未删除其他分支，未生成最终课程 ZIP。
+- 最终Git核查：main仍为6c417ad，与origin/main一致；submission整理提交为0360c47、2255024、de1379b，核查时工作区干净。本段仅补录验收事实，报告补录提交可由git log查看。忽略的本地验证产物保留；未推送、未合并、未改写历史、未删除其他分支，未生成最终课程ZIP。
 
 ## 最终文件树与相对 main 变化
 
@@ -62,7 +62,7 @@ docs/
 | 真实训练数据 | 不打包，data/README记录目录、来源、原有包哈希和准备方法 |
 | V3/V4/V5额外权重 | 不打包，不属于正式V1b所需；选择这些可选预设时明确报错 |
 
-完整资源哈希在 [resources.json](resources.json)。为候选JSON/PLAN添加 -text 属性，避免 Git 换行转换破坏哈希；不仅核对工作区文件，也已核对暂存Git blob。资源不依赖个人绝对路径；模型缺失提示经过实际验证。随附模型不包含原始图片。
+完整资源哈希在 [resources.json](resources.json)。为候选JSON/PLAN添加 -text 属性，避免 Git 换行转换破坏哈希；不仅核对工作区文件，也已核对暂存Git blob和Git实际导出文件。资源不依赖个人绝对路径；模型缺失提示经过实际验证。随附模型不包含原始图片。
 
 ## 实际验收命令与结果
 
@@ -76,6 +76,8 @@ docs/
 - 真实现有视频首3帧缩为320×180，以安装后的cv-detect.exe运行face/pedestrian/both均成功；不包含精度或实时性结论。
 - 两张开发图构造640×480两帧幻灯片：face1框、person6框，联合均产生；目视渲染验证通过，仍有重复行人框和文字重叠，保持原配置。
 - 合成数据准备测试在无Git目录实际运行prepare；模型特征与PLAN逐项相同；本地Markdown链接、删后导入、绝对路径字面量、依赖不变与资源哈希检查均通过。
+
+最终还执行 git checkout-index 将已提交树导出至新的无Git目录 .tmp/submission-export，逐文件清单与123个跟踪文件完全一致，三个必要资源哈希一致；使用干净环境解释器运行导出目录的 scripts/check_submission.py --output .tmp/export-acceptance，全部流程再次通过。最终 git diff --check main 返回0。
 
 ## 尚未解决的问题
 

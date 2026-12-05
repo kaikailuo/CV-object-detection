@@ -81,6 +81,10 @@ bootstrap-python -m pip --python .venv/Scripts/python.exe check
 
 正式三种模式、Python后端、demo、显式smoke train、候选detect、evaluate均通过自检实际运行，完整argv在 flow.json；普通安装及console入口另经实际验证。所有输出均使用新目录。README中的摄像头/--display命令因无硬件交互条件未执行；真实候选重训命令仅通过入口/配置/合成准备及核心测试核查，不执行真实训练；这些均明确列为边界，不宣称全量真实复现。
 
+## Git实际导出复核
+
+最终从submission索引执行 git checkout-index --all --prefix=<新目录>/，未生成压缩包。导出目录无.git、123个文件与file_inventory.json逐项一致，三个资源的实际字节哈希均与resources.json相同。使用独立干净环境解释器运行导出目录 scripts/check_submission.py --output .tmp/export-acceptance，再次通过全部自检。候选模型/PLAN保留原CRLF，以 -text whitespace=cr-at-eol 属性防止哈希变化；最终 git diff --check main 返回0。
+
 ## 未覆盖条件
 
 摄像头、桌面窗口、持续弱光和原始高分辨率长视频未验收；不新增25FPS达标结论。MIT+CMU框未审定，旧数据不是新的独立测试；自研高误检保留。标定文件原训练执行证据及数据衍生资源公开分发许可未完全确认；CBCL镜像及INRIA原站当前可访问性未获验证。上述不阻断已完成的本地工程流程，不等于可直接公开发布或正式交付。
