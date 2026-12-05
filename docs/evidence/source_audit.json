@@ -1,0 +1,26 @@
+{
+  "baseline": "main@6c417adcb8be324b8e3e83b85ef12ae841131ec9",
+  "source_behavior_vs_main": "All src computation AST unchanged; NMS module docstring only",
+  "formatted_source_ast_equal": [
+    "src/cv_object_detection/system.py",
+    "src/cv_object_detection/visualization/opencv_renderer.py",
+    "src/cv_object_detection/detection/custom/python_haar.py",
+    "src/cv_object_detection/detection/custom/haar/cli.py",
+    "src/cv_object_detection/detection/custom/haar/demo.py",
+    "src/cv_object_detection/detection/custom/haar/detector.py",
+    "src/cv_object_detection/detection/custom/haar/evaluation.py",
+    "src/cv_object_detection/detection/custom/haar/features.py",
+    "src/cv_object_detection/detection/custom/haar/image.py",
+    "src/cv_object_detection/detection/custom/haar/model.py",
+    "src/cv_object_detection/detection/custom/haar/parallel.py",
+    "src/cv_object_detection/detection/custom/haar/profiles.py",
+    "src/cv_object_detection/detection/custom/haar/training.py"
+  ],
+  "module_docstring_only": [
+    "src/cv_object_detection/postprocessing/nms.py"
+  ],
+  "broken_markdown_links": [],
+  "imports_of_removed_scripts": [],
+  "absolute_path_string_literals": [],
+  "dependencies_unchanged": true
+}

@@ -1,0 +1,78 @@
+{
+  "kind": "slideshow_of_existing_development_images_not_natural_video_accuracy",
+  "inputs": [
+    "data\\processed\\mit_cmu\\images\\C\\madaboutyou.png",
+    "data\\raw\\INRIAPerson\\Train\\pos\\crop_000010.png"
+  ],
+  "size": [
+    640,
+    480
+  ],
+  "frames": 2,
+  "runs": [
+    {
+      "mode": "face",
+      "detections": {
+        "face": 1
+      },
+      "argv": [
+        "<clean-root>\\.venv\\Scripts\\python.exe",
+        "-m",
+        "cv_object_detection.system",
+        "--video",
+        "<clean-root>\\.tmp\\positive-fixture-check\\input.avi",
+        "--mode",
+        "face",
+        "--output-format",
+        "both",
+        "--output",
+        "<clean-root>\\.tmp\\positive-fixture-check\\face",
+        "--video-fps",
+        "5"
+      ]
+    },
+    {
+      "mode": "pedestrian",
+      "detections": {
+        "person": 6
+      },
+      "argv": [
+        "<clean-root>\\.venv\\Scripts\\python.exe",
+        "-m",
+        "cv_object_detection.system",
+        "--video",
+        "<clean-root>\\.tmp\\positive-fixture-check\\input.avi",
+        "--mode",
+        "pedestrian",
+        "--output-format",
+        "both",
+        "--output",
+        "<clean-root>\\.tmp\\positive-fixture-check\\pedestrian",
+        "--video-fps",
+        "5"
+      ]
+    },
+    {
+      "mode": "both",
+      "detections": {
+        "face": 1,
+        "person": 6
+      },
+      "argv": [
+        "<clean-root>\\.venv\\Scripts\\python.exe",
+        "-m",
+        "cv_object_detection.system",
+        "--video",
+        "<clean-root>\\.tmp\\positive-fixture-check\\input.avi",
+        "--mode",
+        "both",
+        "--output-format",
+        "both",
+        "--output",
+        "<clean-root>\\.tmp\\positive-fixture-check\\both",
+        "--video-fps",
+        "5"
+      ]
+    }
+  ]
+}

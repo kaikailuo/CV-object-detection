@@ -1,0 +1,9 @@
+..............s.s....................................................... [ 34%]
+........................................................................ [ 68%]
+..........ss.....................................................        [100%]
+=========================== short test summary info ===========================
+SKIPPED [1] tests\integration\test_sample.py:64: Optional VOC sample not prepared; synthetic tests remain available
+SKIPPED [1] tests\integration\test_system.py:85: Optional real VOC sample 000911 is not prepared
+SKIPPED [1] tests\unit\test_nested_person.py:79: Optional V4 resources not prepared
+SKIPPED [1] tests\unit\test_nested_person.py:92: Optional V4 resources not prepared
+205 passed, 4 skipped in 6.14s
