@@ -131,7 +131,7 @@ class OpenCVHaarFaceDetector:
             "opencv_version": cv2.__version__,
             "model_filename": self.model_path.name,
             "model_sha256": model_hash,
-            "score_threshold": DEFAULT_HAAR_SCORE_THRESHOLD
+            "score_threshold": self.model_score_threshold
             if self.apply_model_score_threshold and model_hash == self.default_model_sha256
             else None,
             "config": asdict(self.config),

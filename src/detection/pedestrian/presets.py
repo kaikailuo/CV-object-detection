@@ -15,6 +15,7 @@ PEDESTRIAN_PRESETS = ("baseline", "v4")
 
 def make_detector_config(settings: dict, parameters: dict, **overrides):
     options = dict(parameters)
+    options["minimum_retained_ratio"] = settings["training"]["stage2"]["minimum_retained_ratio"]
     options.update(overrides)
     for key in ("win_stride", "padding"):
         if key in options:

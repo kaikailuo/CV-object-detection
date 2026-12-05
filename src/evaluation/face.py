@@ -17,7 +17,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", type=Path)
     parser.add_argument("--dataset-config", type=Path)
-    parser.add_argument("--backend", choices=("opencv", "python"), default="opencv")
+    parser.add_argument("--backend", choices=("opencv",), default="opencv")
     parser.add_argument("--model", type=Path)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--limit", type=int)

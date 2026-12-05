@@ -53,6 +53,7 @@ class HogSvmPedestrianConfig:
     final_threshold: float = 2.0
     use_meanshift_grouping: bool = False
     gamma_correction: bool = False
+    minimum_retained_ratio: float = 0.2
     l2_hys_threshold: float = 0.2
 
     # 检测器专属预处理与几何输入控制（内部完成，输出还原原图坐标）
@@ -449,8 +450,8 @@ class HogSvmPedestrianDetector:
             return []
 
         # 将校准后（已收缩）或未收缩的框逆推回 64x128 窗口几何，保证与训练集 96x160 中心裁剪分布一致
-        keep_w_ratio = max(0.2, 1.0 - cfg.shrink_left - cfg.shrink_right)
-        keep_h_ratio = max(0.2, 1.0 - cfg.shrink_top - cfg.shrink_bottom)
+        keep_w_ratio = max(cfg.minimum_retained_ratio, 1.0 - cfg.shrink_left - cfg.shrink_right)
+        keep_h_ratio = max(cfg.minimum_retained_ratio, 1.0 - cfg.shrink_top - cfg.shrink_bottom)
         rois: list[Image] = []
         for idx, det in enumerate(candidates):
             if skip_nms and idx < len(raw_proposals):
