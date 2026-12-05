@@ -221,3 +221,45 @@ python -m src.web
 Web 扩展沿用前文 Python 3.11–3.13 环境。`requirements-web.lock` 另含 HTTP 验证依赖（web-test），不会加入基础推理依赖。前端构建产物不随源码提交；未构建时根地址仅返回构建提示。可用 `--frontend-dir <目录>` 指定已有构建目录。
 
 默认模型目录为 `data/models/pedestrian/`，enhanced 需要配置指定的 `train_box_calibration.npz`、`inria_hnm_linear_svm.npz` 和 `inria_stage2_multifeature_svm.npz`；本交付不附带这些训练产物。OpenCV 人脸 XML 来自 opencv-python 安装包，baseline 使用 OpenCV 内置 SVM，无需另下载自主权重。所有相对路径均以启动时的仓库根目录为基准；前端开发方式见 App/README.md，生产展示使用上述构建后由 FastAPI 托管的方式。
+
+## 人脸 A/B/C 模型与实现对照评价
+
+兼容推理由 `src/detection/haar/opencv_compat.py` 提供，对照入口为 `src/evaluation/face_comparison.py`，资产与输入辅助位于 `src/evaluation/face_comparison_inputs.py`。从项目根目录运行，使用项目现有依赖，不接入正式检测 Pipeline。
+
+### 原理与固定配置
+
+- A：OpenCV Default XML 与项目 OpenCV 适配器；scaleFactor=1.1、minNeighbors=3、minSize=24×24、不均衡直方图、原生 level_weight≥1.0；单线程、关闭 OpenCL。
+- B：`opencv_compat.py` 用标准库解析同一 XML，实现 22×22 内圈归一化、低方差拒绝、float32 特征响应/阈值/实值叶、按序累加与阶段早退。有效阶段阈值为 float32(float32(XML 阈值)−float32(1e−5))；相等取右叶，阶段和相等通过。仅支持固定的 24×24、25 级、2913 个直立特征树桩模型，不调用 OpenCV 推理。
+- C：加载项目自主 Haar JSON 模型，保留其全窗口标准差下限及离散 AdaBoost 语义。
+- B/C 复用 `src.detection.haar` 的特征、积分图、双线性缩放、多尺度搜索和候选框分组：scale_factor=1.25、stride=4、min_support=1、group_epsilon=0.2、max_candidates=20000，无额外分数门限；候选超限报错。分数为各自末级 margin，分组取最大分数并记录 support，均不是概率。
+- 三组共用整数 BGR 权重 29/150/77 灰度化、最长边 320 且不放大的输入。输出为原图零基半开像素 xyxy；输入边缘精确映至原图边缘，内部坐标按比例相乘并严格检查。
+- 使用固定划分的 100 张开发图、408 个派生框；IoU≥0.5，最大数量一对一匹配，空分母指标为 null。`smoke` 按划分顺序取前两张有框图与第一张无框图。
+
+A/B 搜索与后处理不同，B/C 模型及归一化语义不同，不能将整体差异解释为纯实现效率差异。GT 为特征点派生方框，评价属于开发评价，不与论文协议直接比较。
+
+### 外部资产
+
+遵循 [数据目录规范](data/README.md)：原始数据放 `data/raw/`，准备文件放 `data/processed/`，模型放 `data/models/`，输出放 `data/outputs/`，均不随代码交付。模型和数据须从有权使用的来源取得，保留原始许可与引用。
+
+- XML 默认读取 `opencv-python==4.12.0.88` 安装包中的 `haarcascade_frontalface_default.xml`，也可用 `--xml` 指定原文件。SHA256：`0f7d4527844eb514d4a4948e822da90fbb16a34a0bbbbc6adc6498747a5aafb0`。
+- `--model-c` 指定固定六级自主 Haar 模型 JSON，SHA256：`45ca361aa062acc1cf22ff0a460726ae78224a561d82c48548a013b7b27fa210`。
+- `--split` 指定固定 `SPLIT.json`，SHA256：`4217ae5da6d2cc74dde0b860d6aeccb4c78e4460f27fa336acf0a54c0d195bbc`。需包含 `development_images`（每行有 image_id、path、sha256、boxes）及 `sources` 来源角色；程序保留文件身份、图数、框数、去重和来源隔离检查。
+- `--data-root` 为划分中相对图片路径的根目录，默认当前项目根目录；原始图片需与记录哈希一致。仅移动资产文件位置，不改写固定划分文件。
+
+模型方法依据 Viola–Jones；Default XML 署名 Rainer Lienhart，附 Intel 许可，并非 Viola/Jones 原作者权重。B 数值语义依据 OpenCV 4.12.0 的 [cascadedetect.cpp](https://github.com/opencv/opencv/blob/4.12.0/modules/objdetect/src/cascadedetect.cpp) 和 [cascadedetect.hpp](https://github.com/opencv/opencv/blob/4.12.0/modules/objdetect/src/cascadedetect.hpp)，未复制第三方完整源码。
+
+### 运行
+
+以下路径为资产摆放示例。输出必须是新目录；从项目根目录执行，无需设置 PYTHONPATH。
+
+```powershell
+.venv/Scripts/python.exe -B -m src.evaluation.face_comparison evaluate --split data/processed/e3/SPLIT.json --model-c data/models/e3/model.json --data-root . --output data/outputs/e3
+```
+
+将 `evaluate` 换成 `smoke` 可运行固定三图子集；添加 `--render` 输出 GT/A/B/C 拼图。两种入口均输出逐图框、分数、分数类型、support、TP/FP/FN/P/R/F1/FPPI、总体指标和逐图/均值/P95 检测耗时。B/C 计时含金字塔、积分图、级联、分组；A 含适配器及灰度三通道桥接；不含加载、公共输入准备、坐标还原和评价，不代表视频 FPS。
+
+纯标准库 B 单张 PGM 推理（P2/P5，8 位）：
+
+```powershell
+.venv/Scripts/python.exe -B -S -m src.evaluation.face_comparison detect-b --xml .venv/Lib/site-packages/cv2/data/haarcascade_frontalface_default.xml --image data/raw/window.pgm --output data/outputs/e3_b
+```
