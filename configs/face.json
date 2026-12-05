@@ -1,0 +1,173 @@
+{
+  "schema_version": 1,
+  "default_backend": "opencv",
+  "default_training_preset": "prototype",
+  "opencv": {
+    "cascade": "default",
+    "scale_factor": 1.1,
+    "min_neighbors": 3,
+    "min_size": [
+      24,
+      24
+    ],
+    "equalize_hist": false,
+    "default_xml_sha256": "0f7d4527844eb514d4a4948e822da90fbb16a34a0bbbbc6adc6498747a5aafb0",
+    "default_model_score_threshold": 1.0
+  },
+  "scan": {
+    "scale_factor": 1.25,
+    "stride": 4,
+    "min_support": 1,
+    "group_epsilon": 0.2,
+    "max_candidates": 20000
+  },
+  "training_presets": {
+    "smoke": {
+      "status": "synthetic_flow_budget_not_face_accuracy",
+      "parameters": {
+        "window_size": 24,
+        "feature_step": 4,
+        "max_features": 256,
+        "max_stages": 3,
+        "max_weak_per_stage": 8,
+        "stage_hit_rate": 1.0,
+        "stage_false_positive_rate": 0.5,
+        "max_negatives": 256,
+        "mining_stride": 8,
+        "mining_scale_factor": 1.5,
+        "seed": 0,
+        "workers": 1,
+        "stage_weak_limits": [],
+        "require_stage_target": false,
+        "minimum_cumulative_hit_rate": 0.95,
+        "target_cumulative_false_positive_rate": 0.02,
+        "minimum_stage_rejection": 0.01,
+        "mining_per_image": 64,
+        "mining_max_iou": 0.3
+      }
+    },
+    "prototype": {
+      "status": "matches_previously_executed_training_configuration_no_model_included",
+      "observed_structure": {
+        "candidate_features": 2056,
+        "stages": 6,
+        "weak_classifiers": 384
+      },
+      "parameters": {
+        "window_size": 24,
+        "feature_step": 3,
+        "max_features": 4096,
+        "max_stages": 6,
+        "max_weak_per_stage": 64,
+        "stage_hit_rate": 0.995,
+        "stage_false_positive_rate": 0.5,
+        "max_negatives": 1024,
+        "mining_stride": 8,
+        "mining_scale_factor": 1.5,
+        "seed": 0,
+        "workers": 8,
+        "stage_weak_limits": [],
+        "require_stage_target": false,
+        "minimum_cumulative_hit_rate": 0.95,
+        "target_cumulative_false_positive_rate": 0.02,
+        "minimum_stage_rejection": 0.01,
+        "mining_per_image": 48,
+        "mining_max_iou": 0.3
+      }
+    },
+    "course-large": {
+      "status": "unexecuted_training_budget_not_a_trained_model",
+      "parameters": {
+        "window_size": 24,
+        "feature_step": 2,
+        "max_features": 4096,
+        "max_stages": 10,
+        "max_weak_per_stage": 96,
+        "stage_hit_rate": 0.995,
+        "stage_false_positive_rate": 0.5,
+        "max_negatives": 1024,
+        "mining_stride": 8,
+        "mining_scale_factor": 1.5,
+        "seed": 0,
+        "workers": 4,
+        "stage_weak_limits": [],
+        "require_stage_target": false,
+        "minimum_cumulative_hit_rate": 0.95,
+        "target_cumulative_false_positive_rate": 0.02,
+        "minimum_stage_rejection": 0.01,
+        "mining_per_image": 48,
+        "mining_max_iou": 0.3
+      }
+    }
+  },
+  "references": {
+    "viola_jones_2004": {
+      "source": "https://faculty.cc.gatech.edu/~hic/CS7616/Papers/Viola-Jones-2004.pdf",
+      "window": [
+        24,
+        24
+      ],
+      "stages": 38,
+      "selected_features": 6060,
+      "candidate_feature_pool": "approximately_160000_rectangular_features_reported_in_section_2",
+      "per_stage_first_seven": [
+        2,
+        10,
+        25,
+        25,
+        50,
+        50,
+        50
+      ],
+      "later_stage_budget": "variable; human-guided; later add 25 features before validation",
+      "stage_hit_rate_target": null,
+      "stage_false_positive_target": null,
+      "training_faces": 4916,
+      "nonface_images": 9500,
+      "hnm_max_windows_per_stage": 6000,
+      "kind": "literature_structure_not_executable_training_recipe"
+    },
+    "opencv_frontalface_default": {
+      "source": "https://github.com/opencv/opencv/blob/4.12.0/data/haarcascades/haarcascade_frontalface_default.xml",
+      "window": [
+        24,
+        24
+      ],
+      "stages": 25,
+      "weak_classifiers": 2913,
+      "serialized_features": 2913,
+      "weak_per_stage": [
+        9,
+        16,
+        27,
+        32,
+        52,
+        53,
+        62,
+        72,
+        83,
+        91,
+        99,
+        115,
+        127,
+        135,
+        136,
+        137,
+        159,
+        155,
+        169,
+        196,
+        197,
+        181,
+        199,
+        211,
+        200
+      ],
+      "candidate_training_pool": null,
+      "training_data": null,
+      "hnm_recipe": null,
+      "stage_targets": null,
+      "kind": "measured_xml_structure_training_history_not_recoverable_from_xml"
+    }
+  }
+}

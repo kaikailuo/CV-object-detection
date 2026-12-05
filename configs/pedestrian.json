@@ -1,0 +1,263 @@
+{
+  "schema_version": 1,
+  "default_preset": "v4",
+  "hog": {
+    "win_size": [
+      64,
+      128
+    ],
+    "block_size": [
+      16,
+      16
+    ],
+    "block_stride": [
+      8,
+      8
+    ],
+    "cell_size": [
+      8,
+      8
+    ],
+    "nbins": 9,
+    "deriv_aperture": 1,
+    "win_sigma": -1.0,
+    "histogram_norm_type": 0,
+    "l2_hys_threshold": 0.2,
+    "gamma_correction": false,
+    "nlevels": 64
+  },
+  "features": {
+    "fine_hog": {
+      "win_size": [
+        64,
+        128
+      ],
+      "block_size": [
+        16,
+        16
+      ],
+      "block_stride": [
+        8,
+        8
+      ],
+      "cell_size": [
+        8,
+        8
+      ],
+      "nbins": 9,
+      "deriv_aperture": 1,
+      "win_sigma": -1.0,
+      "histogram_norm_type": 0,
+      "l2_hys_threshold": 0.2,
+      "gamma_correction": false,
+      "nlevels": 64
+    },
+    "coarse_hog": {
+      "win_size": [
+        64,
+        128
+      ],
+      "block_size": [
+        32,
+        32
+      ],
+      "block_stride": [
+        16,
+        16
+      ],
+      "cell_size": [
+        16,
+        16
+      ],
+      "nbins": 9,
+      "deriv_aperture": 1,
+      "win_sigma": -1.0,
+      "histogram_norm_type": 0,
+      "l2_hys_threshold": 0.2,
+      "gamma_correction": false,
+      "nlevels": 64
+    },
+    "lbp_cell_size": 16,
+    "lab_grid_rows": 8,
+    "lab_grid_cols": 4,
+    "standardization_floor": 1e-06,
+    "expected_dimension": 6676
+  },
+  "inference": {
+    "baseline": {
+      "win_stride": [
+        8,
+        8
+      ],
+      "padding": [
+        8,
+        8
+      ],
+      "scale": 1.05,
+      "hit_threshold": 0.0,
+      "final_threshold": 2.0,
+      "gamma_correction": false,
+      "preprocess_mode": "none",
+      "border_pad_ratio": 0.0,
+      "nms_method": "none",
+      "nms_iou_threshold": 0.45
+    },
+    "v4": {
+      "win_stride": [
+        8,
+        8
+      ],
+      "padding": [
+        8,
+        8
+      ],
+      "scale": 1.03,
+      "hit_threshold": -0.4,
+      "final_threshold": 0.0,
+      "gamma_correction": false,
+      "preprocess_mode": "gaussian",
+      "border_pad_ratio": 0.06,
+      "nms_method": "weighted_cluster",
+      "nms_iou_threshold": 0.45,
+      "stage2_min_score": 0.0
+    }
+  },
+  "postprocessing": {
+    "method": "weighted_cluster",
+    "iou_threshold": 0.45,
+    "score_threshold": 0.0
+  },
+  "artifacts": {
+    "directory": "data/models/pedestrian",
+    "calibration": "train_box_calibration.npz",
+    "stage1": "inria_hnm_linear_svm.npz",
+    "stage2": "inria_stage2_multifeature_svm.npz"
+  },
+  "calibration": {
+    "detector": {
+      "win_stride": [
+        8,
+        8
+      ],
+      "padding": [
+        8,
+        8
+      ],
+      "scale": 1.05,
+      "hit_threshold": 0.0,
+      "final_threshold": 0.0,
+      "gamma_correction": false,
+      "preprocess_mode": "none",
+      "border_pad_ratio": 0.0,
+      "nms_method": "weighted_cluster",
+      "nms_iou_threshold": 0.45
+    },
+    "match_iou": 0.3,
+    "minimum_matches": 20,
+    "ratio_min": 0.0,
+    "ratio_max": 0.3,
+    "minimum_proposal_side": 1.0,
+    "symmetric_horizontal": true,
+    "round_digits": 4
+  },
+  "training": {
+    "seed": 2026,
+    "stage1": {
+      "train_fraction": 0.8,
+      "initial_samples_per_image": 10,
+      "validation_samples_per_image": 15,
+      "validation_seed": 2027,
+      "c_candidates": [
+        0.005,
+        0.01,
+        0.05
+      ],
+      "validation_max_iter": 5000,
+      "fit_max_iter": [
+        6000,
+        6000,
+        8000
+      ],
+      "hnm": {
+        "rounds": 2,
+        "hit_threshold": -0.2,
+        "max_per_image": 25,
+        "max_total": 18000,
+        "win_stride": [
+          8,
+          8
+        ],
+        "padding": [
+          8,
+          8
+        ],
+        "scale": 1.05,
+        "group_threshold": 0
+      }
+    },
+    "stage2": {
+      "proposal_detector": {
+        "win_stride": [
+          8,
+          8
+        ],
+        "padding": [
+          8,
+          8
+        ],
+        "scale": 1.05,
+        "hit_threshold": -0.5,
+        "final_threshold": 0.0,
+        "gamma_correction": false,
+        "preprocess_mode": "none",
+        "border_pad_ratio": 0.06,
+        "nms_method": "weighted_cluster",
+        "nms_iou_threshold": 0.45
+      },
+      "validation_every_n_images": 5,
+      "positive_iou": 0.5,
+      "negative_iou": 0.08,
+      "max_negative_proposals_per_image": 20,
+      "fallback_when_negatives_below": 2500,
+      "fallback_samples_per_image": 3,
+      "minimum_retained_ratio": 0.2,
+      "c_candidates": [
+        0.001,
+        0.005,
+        0.02
+      ],
+      "alpha_candidates": [
+        0.0,
+        0.25,
+        0.4,
+        0.5,
+        0.65,
+        0.8,
+        1.0
+      ],
+      "fallback_c": 0.005,
+      "fallback_alpha": 0.5,
+      "validation_max_iter": 6000,
+      "final_max_iter": 8000,
+      "protocol_note": "Proposal-level Train-internal validation only; stage1 and standard cropped positives use all Train; fallback may use Train validation image families. Not a strict scene-disjoint validation."
+    },
+    "linear_svc": {
+      "penalty": "l2",
+      "loss": "squared_hinge",
+      "dual": "auto",
+      "tol": 0.0001,
+      "fit_intercept": true,
+      "intercept_scaling": 1.0,
+      "class_weight": null,
+      "verbose": 0,
+      "multi_class": "ovr"
+    }
+  },
+  "provenance": {
+    "definition": "Existing V4 two_stage_best inference and INRIA Train training implementation",
+    "historical_selected_c_and_alpha": "Estimated by training, stored only in NPZ; never preset as learned values",
+    "original_environment_versions": null,
+    "unverified": "Original training execution chain and exact scikit-learn environment not fully documented",
+    "solver_parameters": "Original source left these as library defaults. Values record the pinned scikit-learn 1.7.2 execution defaults, not verified historical environment settings."
+  }
+}

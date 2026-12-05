@@ -10,18 +10,18 @@ requires-python = ">=3.11,<3.14"
 dependencies = ["numpy==2.2.6", "opencv-python==4.12.0.88"]
 
 [project.optional-dependencies]
+training = ["scikit-learn==1.7.2", "scipy==1.16.3", "joblib==1.5.2", "threadpoolctl==3.6.0"]
 dev = ["pytest==8.4.2", "ruff==0.14.6"]
 
 [project.scripts]
-cv-dummy-demo = "cv_object_detection.demo:main"
-cv-detect = "cv_object_detection.system:main"
+cv-detect = "src.system:main"
+cv-haar = "src.detection.haar.cli:main"
+cv-pedestrian = "src.detection.pedestrian.cli:main"
+cv-datasets = "src.datasets.cli:main"
 
 [tool.setuptools.packages.find]
-where = ["src"]
-
-[tool.pytest.ini_options]
-testpaths = ["tests"]
-markers = ["sample: optional integration test using the extracted VOC sample"]
+where = ["."]
+include = ["src", "src.*"]
 
 [tool.ruff]
 target-version = "py311"

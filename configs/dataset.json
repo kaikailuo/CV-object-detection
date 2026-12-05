@@ -1,0 +1,65 @@
+{
+  "schema_version": 1,
+  "datasets": {
+    "cbcl": {
+      "root": "data/raw/cbcl_face_1",
+      "train_positive": "train/face",
+      "train_negative": "train/non-face",
+      "test_positive": "test/face",
+      "test_negative": "test/non-face",
+      "source": "CBCL Face Database #1, MIT CBCL; third-party mirror",
+      "download_url": "https://codeload.github.com/galeone/mlcnn/zip/a6bfe4e6e8a75a9ca1f4e216ef96be7253efdbb3",
+      "archive_sha256": "34dea8de4cea460e32308a5169015b7d8c73a20b6e7677d6c0d02640afc5ebbc",
+      "archive_prefix": "mlcnn-a6bfe4e6e8a75a9ca1f4e216ef96be7253efdbb3/mitcbcl/",
+      "version": "fixed_mirror_commit_a6bfe4e6",
+      "validation_fraction": 0.2,
+      "ordering": "sha256_project_relative_path",
+      "identity_isolation_guaranteed": false
+    },
+    "mit_cmu": {
+      "raw": "data/raw/mit_cmu",
+      "prepared": "data/processed/mit_cmu",
+      "source_url": "https://www.cs.cmu.edu/afs/cs/project/vision/vasc/idb/images/face/frontal_images/",
+      "files": [
+        "images.tar",
+        "list.html"
+      ],
+      "calibration_image_count": 30,
+      "max_evaluation_side": 320,
+      "annotation_protocol": "landmark_square_v1_unreviewed",
+      "usage": "historically_exposed_development_data; some images used for calibration, contrary to source test-only recommendation"
+    },
+    "inria": {
+      "root": "data/raw/INRIAPerson",
+      "source_url": "https://pascal.inrialpes.fr/data/human/",
+      "version": "INRIA Person original directory layout; supplied archive provenance unverified",
+      "download_url": null,
+      "train_split": "Train",
+      "test_split": "Test",
+      "train_positive": "Train/pos",
+      "train_negative": "Train/neg",
+      "train_annotations": "Train/annotations",
+      "train_cropped_positive": "96X160H96/Train/pos",
+      "test_cropped_positive": "70X134H96/Test/pos",
+      "background_family_count": 36,
+      "mining_family_count": 24,
+      "background_max_side": 240,
+      "validation_windows_per_image": 64,
+      "validation_stride": 24,
+      "validation_scale_factor": 1.5,
+      "test_positive": [
+        "Test/pos",
+        "Test/images"
+      ],
+      "test_negative": "Test/neg",
+      "test_annotations": "Test/annotations"
+    }
+  },
+  "haar_preparation": {
+    "output": "data/processed/haar",
+    "window_size": 24,
+    "split_seed": 0,
+    "selection": "exact resized-pixel dedup, SHA256 ordering; no identity isolation",
+    "evaluation_purpose": "development_not_independent_test"
+  }
+}
