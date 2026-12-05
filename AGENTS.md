@@ -26,8 +26,8 @@
 - Viola and Jones 的 *Robust Real-Time Face Detection*（IJCV, 2004）是指定理论与方法依据。截至当前项目调研，尚未找到可确认由原论文作者发布的完整官方开源实现；不得据此断言官方代码一定不存在。
 - [IPOL 2014：Yi-Qing Wang 的学术分析及独立实现](https://www.ipol.im/pub/art/2014/104/)属于后续学术复现参考，禁止称为 Viola–Jones 原论文作者的官方代码。
 - [OpenCV Haar Cascade](https://docs.opencv.org/4.x/db/d28/tutorial_cascade_classifier.html)属于第三方工程实现，可作为候选工程性能基线，不能未经核查宣称与原论文或其他实现完全等价。
-- IPOL 和 OpenCV 检测实现目前均处于研究与候选实验基准阶段，不代表已接入或被批准为最终默认检测器。本项目自主实现只按实际完成的工作描述；工程封装、第三方模型调用与自主算法实现分别归属，不因使用“Ours”标签就视为自研检测算法。
-- 上述区分不改变第三方优先、自研按需授权的原则；是否开展自主算法实现仍待决定，不得提前启动。
+- submission 正式系统采用 OpenCV Haar 预训练人脸检测与既有 V1b HOG-SVM 行人检测；IPOL 仅离线参考。自研 Python Haar、Discrete AdaBoost、验证驱动级联及 HNM 已获授权并完整保留为独立原型，不承担默认任务。工程封装、第三方模型调用与自主算法分别归属。
+- 当前进入交付冻结阶段，不再开展算法研究、真实训练或参数优化；只允许必要合成流程回归。main 保留完整开发档案。
 
 ## 3. 总体架构约定
 

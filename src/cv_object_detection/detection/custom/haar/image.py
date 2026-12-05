@@ -12,8 +12,10 @@ class GrayImage:
 
     def __post_init__(self) -> None:
         if (
-            type(self.width) is not int or type(self.height) is not int
-            or self.width < 1 or self.height < 1
+            type(self.width) is not int
+            or type(self.height) is not int
+            or self.width < 1
+            or self.height < 1
             or not isinstance(self.pixels, bytes)
             or len(self.pixels) != self.width * self.height
         ):
@@ -22,14 +24,20 @@ class GrayImage:
     def crop(self, x: int, y: int, width: int, height: int) -> "GrayImage":
         if (
             any(type(v) is not int for v in (x, y, width, height))
-            or min(x, y) < 0 or min(width, height) < 1
-            or x + width > self.width or y + height > self.height
+            or min(x, y) < 0
+            or min(width, height) < 1
+            or x + width > self.width
+            or y + height > self.height
         ):
             raise ValueError("Crop must be a nonempty integer rectangle inside the image")
-        return GrayImage(width, height, b"".join(
-            self.pixels[row * self.width + x:row * self.width + x + width]
-            for row in range(y, y + height)
-        ))
+        return GrayImage(
+            width,
+            height,
+            b"".join(
+                self.pixels[row * self.width + x : row * self.width + x + width]
+                for row in range(y, y + height)
+            ),
+        )
 
     def resize(self, width: int, height: int) -> "GrayImage":
         """Bilinear sampling at pixel centers, with replicated boundary pixels."""
@@ -91,7 +99,7 @@ def read_pgm(path: Path) -> GrayImage:
         if position >= len(data) or data[position] not in _SPACE:
             raise ValueError("Missing P5 header/raster separator")
         # Treat CRLF as one header delimiter. All subsequent bytes are pixels.
-        position += 2 if data[position:position + 2] == b"\r\n" else 1
+        position += 2 if data[position : position + 2] == b"\r\n" else 1
         pixels = data[position:]
         if len(pixels) != width * height or any(p > maximum for p in pixels):
             raise ValueError("P5 raster length/value does not match its header")

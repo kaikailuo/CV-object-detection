@@ -25,9 +25,26 @@ def test_trained_python_model_video_decode_detect_render_and_release(tmp_path):
     finally:
         writer.release()
     output = tmp_path / "system"
-    main(["--video", str(video), "--mode", "face", "--face-backend", "python",
-          "--face-model", str(flow / "training/model.json"), "--face-scale-factor", "1.25",
-          "--output", str(output), "--output-format", "both", "--max-frames", "2"])
+    main(
+        [
+            "--video",
+            str(video),
+            "--mode",
+            "face",
+            "--face-backend",
+            "python",
+            "--face-model",
+            str(flow / "training/model.json"),
+            "--face-scale-factor",
+            "1.25",
+            "--output",
+            str(output),
+            "--output-format",
+            "both",
+            "--max-frames",
+            "2",
+        ]
+    )
     assert len(list(output.glob("frame_*.jpg"))) == 2
     assert (output / "detections.mp4").stat().st_size > 0
     manifest = json.loads((output / "run.json").read_text())

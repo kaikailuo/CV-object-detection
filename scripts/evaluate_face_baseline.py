@@ -4,7 +4,6 @@ import argparse
 import json
 import logging
 import platform
-import subprocess
 import sys
 from dataclasses import asdict
 from pathlib import Path
@@ -121,7 +120,11 @@ def main() -> None:
     finally:
         detector.release()
     tp, fp, fn = (totals[key] for key in ("tp", "fp", "fn"))
-    revision = subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True)
+    # Source-only course exports have no Git metadata; hashes remain authoritative.
+    from run_haar_prototype import git_identity
+
+    revision = git_identity("rev-parse", "HEAD")
+    dirty = git_identity("status", "--porcelain")
     report = {
         "status": "exploratory_unreviewed_boxes_not_paper_reproduction",
         "dataset_manifest_sha256": sha256(manifest_path),
@@ -155,8 +158,8 @@ def main() -> None:
             "numpy": np.__version__,
             "opencv_threads": cv2.getNumThreads(),
         },
-        "git_revision": revision.stdout.strip(),
-        "git_dirty": bool(subprocess.check_output(["git", "status", "--porcelain"], text=True)),
+        "git_revision": revision,
+        "git_dirty": bool(dirty) if dirty is not None else None,
         "detector": detector.metadata(),
     }
     (args.output / "report.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")

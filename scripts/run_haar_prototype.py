@@ -70,13 +70,9 @@ def prepare(output):
         output / "INITIAL_STATE.json",
         {
             "cwd": str(ROOT),
-            "git_status": subprocess.check_output(
-                ["git", "status", "--short"], cwd=ROOT, text=True
-            ),
-            "head": subprocess.check_output(
-                ["git", "rev-parse", "HEAD"], cwd=ROOT, text=True
-            ).strip(),
-            "warning": "Existing uncommitted Haar implementation and other user changes retained",
+            "git_status": git_identity("status", "--short"),
+            "head": git_identity("rev-parse", "HEAD"),
+            "warning": "Source exports without Git record null identity; source hashes follow",
         },
     )
     groups = {
@@ -243,6 +239,19 @@ def prepare(output):
         {"groups": groups, "sources": sources, "development_images": evaluation},
     )
     print(json.dumps({key: len(value) for key, value in groups.items()}), flush=True)
+
+
+def git_identity(*arguments):
+    """Git provenance is optional in source-only course delivery directories."""
+    if not (ROOT / ".git").exists():
+        return None
+    try:
+        result = subprocess.run(
+            ["git", *arguments], cwd=ROOT, text=True, capture_output=True, check=False
+        )
+    except FileNotFoundError:
+        return None
+    return result.stdout.strip() if result.returncode == 0 else None
 
 
 def train(output):

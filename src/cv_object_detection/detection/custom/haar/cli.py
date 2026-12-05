@@ -40,15 +40,22 @@ def train_directory(positive_dir, negative_dir, output, config, *, negative_crop
     images = [[read_pgm(path) for path in group] for group in paths]
     if negative_crops:
         images[1] = [im.resize(config.window_size, config.window_size) for im in images[1]]
-    sources = [{"role": role, "filename": path.name, "sha256": _sha(path)}
-               for role, group in zip(("positive", "negative"), paths, strict=True)
-               for path in group]
+    sources = [
+        {"role": role, "filename": path.name, "sha256": _sha(path)}
+        for role, group in zip(("positive", "negative"), paths, strict=True)
+        for path in group
+    ]
     start = perf_counter()
     model, report = train_cascade(*images, config)
-    report.update({"training_seconds": perf_counter() - start,
-                   "negative_input_kind": "resized_crops" if negative_crops else "backgrounds",
-                   "sources": sources, "python_version": platform.python_version(),
-                   "model_origin": "trained_here_no_pretrained_weights"})
+    report.update(
+        {
+            "training_seconds": perf_counter() - start,
+            "negative_input_kind": "resized_crops" if negative_crops else "backgrounds",
+            "sources": sources,
+            "python_version": platform.python_version(),
+            "model_origin": "trained_here_no_pretrained_weights",
+        }
+    )
     _fresh(output)
     save_model(output / "model.json", model, report)
     # Exercise serialized-model inference, rather than only the in-memory model.
@@ -80,14 +87,20 @@ def detect_file(model_path, image_path, output, config):
     candidates = detect(image, model, config)
     elapsed = perf_counter() - start
     _fresh(output)
-    _json(output / "detections.json", {
-        "image": image_path.name, "image_sha256": _sha(image_path),
-        "model_sha256": _sha(model_path), "scan": asdict(config),
-        "coordinate_format": "original_pixels_zero_based_half_open_xyxy",
-        "score_type": "python_haar_last_stage_margin", "score_is_probability": False,
-        "resize_scan_group_seconds": elapsed,
-        "detections": [asdict(c) for c in candidates],
-    })
+    _json(
+        output / "detections.json",
+        {
+            "image": image_path.name,
+            "image_sha256": _sha(image_path),
+            "model_sha256": _sha(model_path),
+            "scan": asdict(config),
+            "coordinate_format": "original_pixels_zero_based_half_open_xyxy",
+            "score_type": "python_haar_last_stage_margin",
+            "score_is_probability": False,
+            "resize_scan_group_seconds": elapsed,
+            "detections": [asdict(c) for c in candidates],
+        },
+    )
     write_pgm(output / "overlay.pgm", render(image, candidates))
     return candidates
 
@@ -98,8 +111,11 @@ def evaluate_manifest(model_path, manifest_path, output, config, threshold=0.5):
     # Provenance includes evaluation-only sources as well as fitted/calibration data.
     # Only an explicit evaluation-only role is exempt; legacy/unknown roles remain
     # protected so missing metadata cannot silently disable leakage checks.
-    training_hashes = {s["sha256"] for s in training.get("sources", [])
-                       if s.get("role") != "development_evaluation"}
+    training_hashes = {
+        s["sha256"]
+        for s in training.get("sources", [])
+        if s.get("role") != "development_evaluation"
+    }
     document = json.loads(manifest_path.read_text(encoding="utf-8"))
     if not isinstance(document, dict) or not isinstance(document.get("images"), list):
         raise ValueError("Evaluation manifest requires an images array")
@@ -109,8 +125,11 @@ def evaluate_manifest(model_path, manifest_path, output, config, threshold=0.5):
     rows = []
     seen = set()
     for record in records:
-        if (not isinstance(record, dict) or not isinstance(record.get("image"), str)
-                or not isinstance(record.get("boxes"), list)):
+        if (
+            not isinstance(record, dict)
+            or not isinstance(record.get("image"), str)
+            or not isinstance(record.get("boxes"), list)
+        ):
             raise ValueError("Each evaluation record needs an image path and boxes array")
         path = (manifest_path.parent / record["image"]).resolve()
         digest = _sha(path)
@@ -127,16 +146,26 @@ def evaluate_manifest(model_path, manifest_path, output, config, threshold=0.5):
         predictions = detect(image, model, config)
         elapsed = perf_counter() - start
         counts = match_counts([p.bbox for p in predictions], targets, threshold)
-        rows.append({"image": record["image"], "image_sha256": digest, **counts,
-                     "resize_scan_group_seconds": elapsed,
-                     "detections": [asdict(p) for p in predictions]})
+        rows.append(
+            {
+                "image": record["image"],
+                "image_sha256": digest,
+                **counts,
+                "resize_scan_group_seconds": elapsed,
+                "detections": [asdict(p) for p in predictions],
+            }
+        )
     totals = {k: sum(r[k] for r in rows) for k in ("tp", "fp", "fn")}
     report = {
-        **summarize(**totals), "image_count": len(rows), "iou_threshold": threshold,
+        **summarize(**totals),
+        "image_count": len(rows),
+        "iou_threshold": threshold,
         "matching": "maximum_cardinality_one_to_one",
         "purpose": document.get("purpose", "unspecified"),
-        "scan": asdict(config), "model_sha256": _sha(model_path),
-        "manifest_sha256": _sha(manifest_path), "images": rows,
+        "scan": asdict(config),
+        "model_sha256": _sha(model_path),
+        "manifest_sha256": _sha(manifest_path),
+        "images": rows,
         "timing_scope": "resize+integral+scan+group; excludes file IO and evaluation",
         "python_version": platform.python_version(),
     }
@@ -153,14 +182,25 @@ def main(argv=None):
     train.add_argument("--positives", type=Path, required=True)
     train.add_argument("--negatives", type=Path, required=True)
     train.add_argument("--output", type=Path, required=True)
-    train.add_argument("--profile", choices=("opencv-structure", "smoke"),
-                       default="opencv-structure")
+    train.add_argument(
+        "--profile", choices=("opencv-structure", "smoke"), default="opencv-structure"
+    )
     train.add_argument("--pilot", action="store_true", help="One-stage cost probe, 4096 features")
     train.add_argument("--workers", type=int)
-    train.add_argument("--negative-crops", action="store_true",
-                       help="Resize negative crops to the model window (e.g. CBCL 19x19)")
-    for name in ("window-size", "feature-step", "max-features", "max-stages",
-                 "max-weak-per-stage", "max-negatives", "seed"):
+    train.add_argument(
+        "--negative-crops",
+        action="store_true",
+        help="Resize negative crops to the model window (e.g. CBCL 19x19)",
+    )
+    for name in (
+        "window-size",
+        "feature-step",
+        "max-features",
+        "max-stages",
+        "max-weak-per-stage",
+        "max-negatives",
+        "seed",
+    ):
         train.add_argument(f"--{name}", type=int)
     train.add_argument("--stage-hit-rate", type=float)
     train.add_argument("--stage-false-positive-rate", type=float)
@@ -183,23 +223,48 @@ def main(argv=None):
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
     try:
         if args.command == "train":
-            names = ("window_size", "feature_step", "max_features", "max_stages",
-                     "max_weak_per_stage", "max_negatives", "seed", "stage_hit_rate",
-                     "stage_false_positive_rate")
-            base = opencv_structure(pilot=args.pilot) \
-                if args.profile == "opencv-structure" else TrainConfig()
+            names = (
+                "window_size",
+                "feature_step",
+                "max_features",
+                "max_stages",
+                "max_weak_per_stage",
+                "max_negatives",
+                "seed",
+                "stage_hit_rate",
+                "stage_false_positive_rate",
+            )
+            base = (
+                opencv_structure(pilot=args.pilot)
+                if args.profile == "opencv-structure"
+                else TrainConfig()
+            )
             options = asdict(base)
-            options.update({name: getattr(args, name) for name in (*names, "workers")
-                            if getattr(args, name) is not None})
+            options.update(
+                {
+                    name: getattr(args, name)
+                    for name in (*names, "workers")
+                    if getattr(args, name) is not None
+                }
+            )
             config = TrainConfig(**options)
-            train_directory(args.positives, args.negatives, args.output, config,
-                            negative_crops=args.negative_crops)
+            train_directory(
+                args.positives,
+                args.negatives,
+                args.output,
+                config,
+                negative_crops=args.negative_crops,
+            )
         elif args.command == "demo":
             from .demo import run_demo
+
             run_demo(args.output)
         else:
             config = ScanConfig(
-                args.scale_factor, args.stride, args.min_support, args.group_epsilon,
+                args.scale_factor,
+                args.stride,
+                args.min_support,
+                args.group_epsilon,
             )
             if args.command == "detect":
                 detect_file(args.model, args.image, args.output, config)

@@ -1,4 +1,4 @@
-"""Regressions for the delivery defects; real inputs are tested by delivery_acceptance.py."""
+"""Regressions for the delivery defects; historical real-input evidence remains on main."""
 
 import cv2
 import numpy as np

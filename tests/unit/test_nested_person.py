@@ -34,17 +34,20 @@ def test_lower_duplicate_removed_without_moving_or_rescoring_survivors(scale):
     assert large.score == 2
 
 
-@pytest.mark.parametrize("small", [
-    detection((125, 160, 175, 295), score=3),  # Stronger small observation.
-    detection((125, 160, 175, 295), score=None),  # Prediction/unscored.
-    detection((125, 160, 175, 295), class_name="face"),
-    detection((125, 160, 175, 295), detector_id="another_detector"),
-    detection((125, 160, 175, 295), score_type="another_score"),
-    detection((125, 40, 175, 170)),  # Distant person contained higher in the image.
-    detection((95, 160, 145, 295)),  # Different horizontal axis.
-    detection((180, 160, 230, 295)),  # Partial overlap, not containment.
-    detection((110, 40, 190, 295)),  # Similar-sized, overlapping people.
-])
+@pytest.mark.parametrize(
+    "small",
+    [
+        detection((125, 160, 175, 295), score=3),  # Stronger small observation.
+        detection((125, 160, 175, 295), score=None),  # Prediction/unscored.
+        detection((125, 160, 175, 295), class_name="face"),
+        detection((125, 160, 175, 295), detector_id="another_detector"),
+        detection((125, 160, 175, 295), score_type="another_score"),
+        detection((125, 40, 175, 170)),  # Distant person contained higher in the image.
+        detection((95, 160, 145, 295)),  # Different horizontal axis.
+        detection((180, 160, 230, 295)),  # Partial overlap, not containment.
+        detection((110, 40, 190, 295)),  # Similar-sized, overlapping people.
+    ],
+)
 def test_preserve_ambiguous_or_incomparable_observations(small):
     large = detection((100, 20, 200, 300), score=2)
     assert apply([small, large]) == [small, large]
@@ -95,8 +98,21 @@ def test_cli_opt_in_runs_and_records_policy(tmp_path):
     finally:
         writer.release()
     output = tmp_path / "result"
-    main(["--video", str(video), "--mode", "both", "--pedestrian-preset", "two_stage_best",
-          "--pedestrian-nested-suppression", "--opencv-threads", "1", "--output", str(output)])
+    main(
+        [
+            "--video",
+            str(video),
+            "--mode",
+            "both",
+            "--pedestrian-preset",
+            "two_stage_best",
+            "--pedestrian-nested-suppression",
+            "--opencv-threads",
+            "1",
+            "--output",
+            str(output),
+        ]
+    )
     report = json.loads((output / "run.json").read_text())
     assert report["status"] == "complete" and report["frames_processed"] == 1
     assert report["models"][1]["external_postprocessor"]["type"] == "NestedPersonSuppression"

@@ -21,9 +21,13 @@ class WeakClassifier:
 
     def __post_init__(self) -> None:
         if (
-            type(self.feature_index) is not int or self.feature_index < 0
-            or type(self.polarity) is not int or self.polarity not in (-1, 1)
-            or not finite(self.threshold) or not finite(self.alpha) or self.alpha <= 0
+            type(self.feature_index) is not int
+            or self.feature_index < 0
+            or type(self.polarity) is not int
+            or self.polarity not in (-1, 1)
+            or not finite(self.threshold)
+            or not finite(self.alpha)
+            or self.alpha <= 0
         ):
             raise ValueError("Invalid weak classifier")
 
@@ -73,7 +77,10 @@ class CascadeModel:
             for weak in stage.weak_classifiers:
                 if weak.feature_index not in cache:
                     cache[weak.feature_index] = integral.feature_value(
-                        self.features[weak.feature_index], x, y, norm,
+                        self.features[weak.feature_index],
+                        x,
+                        y,
+                        norm,
                     )
                 score += weak.alpha * weak.predict(cache[weak.feature_index])
             margin = score - stage.threshold
@@ -97,9 +104,11 @@ def save_model(path: Path, model: CascadeModel, training: dict | None = None) ->
 def load_model(path: Path) -> CascadeModel:
     try:
         document = json.loads(path.read_text(encoding="utf-8"))
-        if (not isinstance(document, dict)
-                or set(document) != {"schema_version", "algorithm", "model", "training"}
-                or not isinstance(document["training"], dict)):
+        if (
+            not isinstance(document, dict)
+            or set(document) != {"schema_version", "algorithm", "model", "training"}
+            or not isinstance(document["training"], dict)
+        ):
             raise ValueError("Expected a versioned model with training metadata")
         if (
             document["schema_version"] != 1
@@ -116,8 +125,9 @@ def load_model(path: Path) -> CascadeModel:
             if set(feature) != {"rectangles"} or not isinstance(feature["rectangles"], list):
                 raise ValueError("Invalid feature record")
         for stage in raw["stages"]:
-            if (set(stage) != {"weak_classifiers", "threshold"}
-                    or not isinstance(stage["weak_classifiers"], list)):
+            if set(stage) != {"weak_classifiers", "threshold"} or not isinstance(
+                stage["weak_classifiers"], list
+            ):
                 raise ValueError("Invalid stage record")
         sources = document["training"].get("sources", [])
         if not isinstance(sources, list) or any(
@@ -125,10 +135,13 @@ def load_model(path: Path) -> CascadeModel:
             for source in sources
         ):
             raise ValueError("Invalid training source hashes")
-        features = tuple(HaarFeature(tuple(Rectangle(**r) for r in f["rectangles"]))
-                         for f in raw["features"])
-        stages = tuple(Stage(tuple(WeakClassifier(**w) for w in s["weak_classifiers"]),
-                             s["threshold"]) for s in raw["stages"])
+        features = tuple(
+            HaarFeature(tuple(Rectangle(**r) for r in f["rectangles"])) for f in raw["features"]
+        )
+        stages = tuple(
+            Stage(tuple(WeakClassifier(**w) for w in s["weak_classifiers"]), s["threshold"])
+            for s in raw["stages"]
+        )
         return CascadeModel(raw["window_size"], features, stages)
     except (KeyError, TypeError, AttributeError) as error:
         raise ValueError(f"Malformed cascade model: {path}") from error

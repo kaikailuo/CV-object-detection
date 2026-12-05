@@ -1,8 +1,7 @@
-# 模块契约（初步多类别集成）
+# 模块契约
 
 以 `core/models.py` 的类型和测试为可执行契约；本文件补充语义。
-不改变 `PROJECT_SPEC_V1.md` 的传统视觉方向。已接入 OpenCV Haar、HOG-SVM 行人及离线 IPOL 人脸适配器；
-Web 展示和跨检测器融合尚未实现。人脸实验边界见 `face_baseline.md`。
+正式系统接入 OpenCV Haar 和 V1b HOG-SVM；自研 Haar 为独立可选后端，IPOL 仅离线参考。
 
 ## 图像与坐标
 

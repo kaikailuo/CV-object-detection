@@ -43,7 +43,7 @@ def run_demo(output: Path):
             x, y = 8 + index * 16, 8
             for row in range(24):
                 start = (y + row) * 64 + x
-                pixels[start:start + 24] = patch.pixels[row * 24:(row + 1) * 24]
+                pixels[start : start + 24] = patch.pixels[row * 24 : (row + 1) * 24]
             boxes.append([x, y, x + 24, y + 24])
         name = f"scene_{index}.pgm"
         write_pgm(output / name, GrayImage(64, 48, bytes(pixels)))
@@ -53,10 +53,20 @@ def run_demo(output: Path):
     scan = ScanConfig(stride=4)
     detect_file(model_path, output / "scene_0.pgm", output / "detection", scan)
     report = evaluate_manifest(model_path, manifest, output / "evaluation", scan)
-    _json(output / "FLOW_CHECK.json", {
-        "purpose": "synthetic_flow_check_not_face_accuracy",
-        "completed": ["generate_pgm", "train", "save_model", "reload_model", "detect",
-                      "render_pgm", "evaluate"],
-        "metrics": {k: report[k] for k in ("tp", "fp", "fn", "precision", "recall", "f1")},
-        "third_party_runtime_dependencies": [],
-    })
+    _json(
+        output / "FLOW_CHECK.json",
+        {
+            "purpose": "synthetic_flow_check_not_face_accuracy",
+            "completed": [
+                "generate_pgm",
+                "train",
+                "save_model",
+                "reload_model",
+                "detect",
+                "render_pgm",
+                "evaluate",
+            ],
+            "metrics": {k: report[k] for k in ("tp", "fp", "fn", "precision", "recall", "f1")},
+            "third_party_runtime_dependencies": [],
+        },
+    )

@@ -37,7 +37,9 @@ def test_adapter_load_release_scores_input_ownership_and_manager(python_model, i
     image[:4, :2] = 200
     image[:4, 2:4] = 20
     manager, _, metadata = build_detection_system(
-        "face", face_backend="python", face_model=python_model,
+        "face",
+        face_backend="python",
+        face_model=python_model,
         python_face_config=ScanConfig(stride=8),
     )
     manager.load()

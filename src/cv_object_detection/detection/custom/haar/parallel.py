@@ -13,7 +13,7 @@ def _worker(connection, features, samples, labels, offset):
     try:
         start = perf_counter()
         values = _feature_matrix(samples, features)
-        orders = [array('I', sorted(range(len(labels)), key=lambda i, c=c: c[i])) for c in values]
+        orders = [array("I", sorted(range(len(labels)), key=lambda i, c=c: c[i])) for c in values]
         connection.send(("ready", os.getpid(), perf_counter() - start))
         while True:
             weights = connection.recv()
@@ -21,8 +21,14 @@ def _worker(connection, features, samples, labels, offset):
                 return
             start = process_time()
             index, threshold, polarity, error = best_stump(values, labels, weights, orders)
-            connection.send(("result", (index + offset, threshold, polarity, error),
-                             values[index], process_time() - start))
+            connection.send(
+                (
+                    "result",
+                    (index + offset, threshold, polarity, error),
+                    values[index],
+                    process_time() - start,
+                )
+            )
     except BaseException:
         connection.send(("error", traceback.format_exc()))
     finally:
@@ -42,8 +48,9 @@ class ParallelStumpSearch:
             for k in range(count):
                 lo, hi = k * len(features) // count, (k + 1) * len(features) // count
                 parent, child = context.Pipe()
-                process = context.Process(target=_worker,
-                                          args=(child, features[lo:hi], samples, labels, lo))
+                process = context.Process(
+                    target=_worker, args=(child, features[lo:hi], samples, labels, lo)
+                )
                 process.start()
                 child.close()
                 self.connections.append(parent)

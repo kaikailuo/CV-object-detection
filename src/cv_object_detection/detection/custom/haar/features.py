@@ -18,7 +18,8 @@ class Rectangle:
     def __post_init__(self) -> None:
         if (
             any(type(v) is not int for v in vars(self).values())
-            or min(self.x, self.y) < 0 or min(self.width, self.height) < 1
+            or min(self.x, self.y) < 0
+            or min(self.width, self.height) < 1
             or self.weight == 0
         ):
             raise ValueError("Invalid weighted Haar rectangle")
@@ -56,8 +57,10 @@ class IntegralImage:
     def rectangle_sum(self, x: int, y: int, width: int, height: int, *, square=False) -> int:
         if (
             any(type(v) is not int for v in (x, y, width, height))
-            or min(x, y) < 0 or min(width, height) < 1
-            or x + width > self.width or y + height > self.height
+            or min(x, y) < 0
+            or min(width, height) < 1
+            or x + width > self.width
+            or y + height > self.height
         ):
             raise ValueError("Integral rectangle outside image")
         table = self.squares if square else self.sums
@@ -75,10 +78,13 @@ class IntegralImage:
         return area * max(sqrt(variance), 1.0)
 
     def feature_value(self, feature: HaarFeature, x: int, y: int, norm: float) -> float:
-        return sum(
-            r.weight * self.rectangle_sum(x + r.x, y + r.y, r.width, r.height)
-            for r in feature.rectangles
-        ) / norm
+        return (
+            sum(
+                r.weight * self.rectangle_sum(x + r.x, y + r.y, r.width, r.height)
+                for r in feature.rectangles
+            )
+            / norm
+        )
 
 
 def generate_features(size: int, *, step: int = 4, limit: int = 256, seed: int = 0):
@@ -98,10 +104,16 @@ def generate_features(size: int, *, step: int = 4, limit: int = 256, seed: int =
             for height in range(step, size // rows + 1, step):
                 for y in range(0, size - rows * height + 1, step):
                     for x in range(0, size - columns * width + 1, step):
-                        features.append(HaarFeature(tuple(
-                            Rectangle(x + dx * width, y + dy * height, width, height, weight)
-                            for dx, dy, weight in cells
-                        )))
+                        features.append(
+                            HaarFeature(
+                                tuple(
+                                    Rectangle(
+                                        x + dx * width, y + dy * height, width, height, weight
+                                    )
+                                    for dx, dy, weight in cells
+                                )
+                            )
+                        )
     if len(features) > limit:
         indices = sorted(random.Random(seed).sample(range(len(features)), limit))
         features = [features[i] for i in indices]

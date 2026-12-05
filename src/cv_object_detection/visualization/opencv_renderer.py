@@ -78,8 +78,9 @@ class OpenCVRenderer:
         )
         if self.presentation:
             fps = result.processing_fps
-            self._fps_ema = fps if self._fps_ema is None else .9*self._fps_ema+.1*fps
+            self._fps_ema = fps if self._fps_ema is None else 0.9 * self._fps_ema + 0.1 * fps
             from dataclasses import asdict
+
             image = draw_presentation(
                 result.frame.image, [asdict(d) for d in result.detections], self._fps_ema
             )

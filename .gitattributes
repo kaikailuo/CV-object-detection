@@ -1,2 +1,5 @@
 * text=auto eol=lf
 *.md whitespace=-blank-at-eol
+
+# Preserve archived model and plan bytes for recorded SHA256 identities.
+data/processed/python_haar/candidate/*.json -text

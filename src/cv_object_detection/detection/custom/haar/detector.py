@@ -18,10 +18,14 @@ class ScanConfig:
 
     def __post_init__(self) -> None:
         if (
-            not isfinite(self.scale_factor) or self.scale_factor <= 1
-            or not isfinite(self.group_epsilon) or not 0 <= self.group_epsilon <= 1
-            or any(type(v) is not int or v < 1
-                   for v in (self.stride, self.min_support, self.max_candidates))
+            not isfinite(self.scale_factor)
+            or self.scale_factor <= 1
+            or not isfinite(self.group_epsilon)
+            or not 0 <= self.group_epsilon <= 1
+            or any(
+                type(v) is not int or v < 1
+                for v in (self.stride, self.min_support, self.max_candidates)
+            )
         ):
             raise ValueError("Invalid pyramid, stride, grouping, or candidate limit")
 
@@ -59,12 +63,15 @@ def pyramid_windows(image: GrayImage, size: int, config: ScanConfig):
                     yield level, integral, x, y, image.width / width, image.height / height
             previous = (width, height)
         # Avoid millions of identical rounded levels for a factor extremely close to 1.
-        factor = max(factor * config.scale_factor,
-                     image.width / width, image.height / height)
+        factor = max(factor * config.scale_factor, image.width / width, image.height / height)
         if (int(image.width / factor), int(image.height / factor)) == previous:
-            factor = nextafter(max(
-                factor, min(image.width / (width - 1), image.height / (height - 1)),
-            ), float("inf"))
+            factor = nextafter(
+                max(
+                    factor,
+                    min(image.width / (width - 1), image.height / (height - 1)),
+                ),
+                float("inf"),
+            )
 
 
 def group_candidates(candidates: list[Candidate], config: ScanConfig) -> list[Candidate]:
@@ -85,9 +92,11 @@ def group_candidates(candidates: list[Candidate], config: ScanConfig) -> list[Ca
         a = first.bbox
         for j in range(i):
             b = candidates[j].bbox
-            delta = config.group_epsilon * (
-                min(a[2] - a[0], b[2] - b[0]) + min(a[3] - a[1], b[3] - b[1])
-            ) / 2
+            delta = (
+                config.group_epsilon
+                * (min(a[2] - a[0], b[2] - b[0]) + min(a[3] - a[1], b[3] - b[1]))
+                / 2
+            )
             if all(abs(v - w) <= delta for v, w in zip(a, b, strict=True)):
                 parent[find(i)] = find(j)
     groups: dict[int, list[Candidate]] = {}
@@ -110,7 +119,8 @@ def detect(image: GrayImage, model: CascadeModel, config: ScanConfig | None = No
         accepted, score = model.classify(integral, x, y)
         if accepted:
             box = (
-                int(x * sx), int(y * sy),
+                int(x * sx),
+                int(y * sy),
                 min(image.width, int((x + size) * sx + 0.5)),
                 min(image.height, int((y + size) * sy + 0.5)),
             )

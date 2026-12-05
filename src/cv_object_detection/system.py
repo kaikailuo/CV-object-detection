@@ -56,9 +56,7 @@ def build_detection_system(
         raise ValueError(f"Unknown detection mode: {mode}")
     if face_backend not in {"opencv", "python"}:
         raise ValueError(f"Unknown face backend: {face_backend}")
-    if pedestrian_nested_suppression and (
-        mode == "face" or pedestrian_preset != "two_stage_best"
-    ):
+    if pedestrian_nested_suppression and (mode == "face" or pedestrian_preset != "two_stage_best"):
         raise ValueError(
             "Nested person suppression requires pedestrian/both mode and two_stage_best"
         )
@@ -140,7 +138,8 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--opencv-threads", type=int, default=4)
     parser.add_argument("--models-dir", type=Path, default=Path("data/processed/pedestrian_models"))
     parser.add_argument(
-        "--pedestrian-nested-suppression", action="store_true",
+        "--pedestrian-nested-suppression",
+        action="store_true",
         help="Opt-in lower-body duplicate heuristic for two_stage_best; off by default",
     )
     parser.add_argument("--face-model", type=Path)
@@ -185,17 +184,23 @@ def main(argv: list[str] | None = None) -> None:
                 args.face_min_neighbors,
                 (args.face_min_size,) * 2,
                 args.face_equalize_hist,
-            ) if args.face_backend == "opencv" else None,
+            )
+            if args.face_backend == "opencv"
+            else None,
             face_backend=args.face_backend,
             python_face_config=ScanConfig(
                 scale_factor=args.face_scale_factor,
                 stride=args.python_face_stride,
                 min_support=args.python_face_min_support,
-            ) if args.face_backend == "python" else None,
-            face_model=(args.face_model
-                        or Path(cv2.data.haarcascades)
-                        / f"haarcascade_frontalface_{args.face_cascade}.xml")
-            if args.face_backend == "opencv" else args.face_model,
+            )
+            if args.face_backend == "python"
+            else None,
+            face_model=(
+                args.face_model
+                or Path(cv2.data.haarcascades) / f"haarcascade_frontalface_{args.face_cascade}.xml"
+            )
+            if args.face_backend == "opencv"
+            else args.face_model,
             use_public_preprocessing=bool(preprocessing),
             pedestrian_nested_suppression=args.pedestrian_nested_suppression,
         )

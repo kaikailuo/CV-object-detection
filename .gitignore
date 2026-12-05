@@ -21,3 +21,14 @@ assets/
 /review_package/
 /review_package.zip
 /review_package.zip.sha256
+
+# Exact delivery resources; historical outputs remain ignored.
+!data/processed/pedestrian_models/
+data/processed/pedestrian_models/*
+!data/processed/pedestrian_models/train_box_calibration.npz
+!data/processed/python_haar/
+data/processed/python_haar/*
+!data/processed/python_haar/candidate/
+data/processed/python_haar/candidate/*
+!data/processed/python_haar/candidate/model.json
+!data/processed/python_haar/candidate/PLAN.json
