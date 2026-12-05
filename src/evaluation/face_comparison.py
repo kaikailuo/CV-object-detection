@@ -10,18 +10,20 @@ from dataclasses import asdict
 from pathlib import Path
 from time import perf_counter
 
-from src.detection.haar.detector import detect
+from src.detection.haar.detector import Candidate, detect
 from src.detection.haar.evaluation import (
     match_counts,
     summarize,
     validate_box,
 )
 from src.detection.haar.model import load_model
-from src.detection.haar.opencv_compat import SCORE_TYPE, load_default_xml
+from src.detection.haar.xml_cascade import SCORE_TYPE, load_default_xml
+from src.detection.haar.cascade_search import Config, detect as detect_compatible
 
 from .face_comparison_inputs import SCAN, load_assets, read_input, write_json
 
 logger = logging.getLogger(__name__)
+SCAN_B = Config()
 
 
 def original_coordinates(candidates, original_size, input_size):
@@ -51,7 +53,7 @@ def evaluate_rows(
 
     cv2.setNumThreads(1)
     cv2.ocl.setUseOpenCL(False)
-    # A alone delegates inference to OpenCV. B and C use the exact same detect().
+    # A delegates to OpenCV; B uses the compatible port; C keeps its own scanner.
     from src.detection.haar.opencv_detector import HaarConfig, OpenCVHaarFaceDetector
 
     adapter = OpenCVHaarFaceDetector(
@@ -84,8 +86,6 @@ def evaluate_rows(
                 ):
                     start = perf_counter()
                     if backend == "A":
-                        from src.detection.haar.detector import Candidate
-
                         pixels = np.frombuffer(image.pixels, np.uint8).reshape(
                             image.height,
                             image.width,
@@ -99,6 +99,12 @@ def evaluate_rows(
                                 d.score,
                             )
                             for d in detections
+                        ]
+                    elif backend == "B":
+                        candidates = [
+                            Candidate((x, y, x + w, y + h), item.score, item.support)
+                            for item in detect_compatible(image, model, SCAN_B)
+                            for x, y, w, h in (item.rect,)
                         ]
                     else:
                         candidates = detect(image, model, SCAN)
@@ -115,7 +121,7 @@ def evaluate_rows(
                         "predictions": predictions,
                         "metrics": metrics,
                         "detection_seconds": elapsed,
-                        "score_gate": 1.0 if backend == "A" else None,
+                        "score_gate": 1.0 if backend in ("A", "B") else None,
                     }
                     record["backends"][backend] = result
                     durations[backend].append(elapsed)
@@ -153,7 +159,8 @@ def evaluate_rows(
             }
             for b in "ABC"
         },
-        "timing_scope": "B/C: shared pyramid+resize+integrals+classify+group; A: unchanged adapter "
+        "timing_scope": "B/C: respective pyramid+resize+integrals+classify+group+filter; "
+        "A: unchanged adapter "
         "including grayscale bridge; all exclude load/IO/shared pre-resize/remap/metrics",
         "whole_loop_wall_seconds": perf_counter() - started,
         "environment": {
@@ -166,7 +173,8 @@ def evaluate_rows(
             "opencl": False,
         },
         "examples": example_status,
-        "scan_bc": asdict(SCAN),
+        "scan_b": asdict(SCAN_B),
+        "scan_c": asdict(SCAN),
         "input_max_side": 320,
         "iou": 0.5,
         "matching": "maximum_cardinality_one_to_one",
@@ -235,7 +243,7 @@ def main():
         from src.detection.haar.image import read_pgm
 
         model = load_default_xml(args.xml)
-        predictions = detect(read_pgm(args.image), model, SCAN)
+        predictions = detect_compatible(read_pgm(args.image), model, SCAN_B)
         args.output.mkdir(parents=True, exist_ok=False)
         write_json(
             args.output / "detections.json",

@@ -26,7 +26,7 @@ def write_json(path: Path, document) -> None:
 def load_assets(split_path: Path, model_path: Path, xml: Path | None = None):
     import cv2
 
-    from src.detection.haar.opencv_compat import load_default_xml
+    from src.detection.haar.xml_cascade import load_default_xml
 
     if cv2.__version__ != "4.12.0":
         raise ValueError("This experiment is restricted to OpenCV 4.12.0")

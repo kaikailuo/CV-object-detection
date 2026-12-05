@@ -77,8 +77,8 @@ def pyramid_windows(image: GrayImage, size: int, config: ScanConfig):
 def group_candidates(candidates: list[Candidate], config: ScanConfig) -> list[Candidate]:
     """Connected components of similar rectangles, followed by arithmetic means.
 
-    This follows OpenCV's general grouping approach, without claiming identical
-    rounding, scan positions, nested suppression, or score semantics.
+    Similarity defines connected components; each component uses its mean box,
+    maximum last-stage margin, and member count as support.
     """
     parent = list(range(len(candidates)))
 

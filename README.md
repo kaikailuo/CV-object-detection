@@ -19,7 +19,7 @@
 | 行人 enhanced | OpenCV HOG 与多尺度扫描、scikit-learn LinearSVC 训练；项目代码组织两轮 HNM、训练集边框标定、HOG/LBP/LAB 二阶段特征、标准化、评分融合与后处理 |
 | 工程封装 | 本项目组织公共协议、采集、预处理、调度、坐标还原、后处理和渲染；解码、绘图、编码调用 OpenCV |
 
-方法依据为 [Viola and Jones, Robust Real-Time Face Detection, IJCV 2004](https://faculty.cc.gatech.edu/~hic/CS7616/Papers/Viola-Jones-2004.pdf)。自研实现存在粗网格特征子集、有界挖掘、独立归一化/分组等简化，不能称为原论文或 OpenCV 的完全复现。OpenCV 使用其[级联检测 API](https://docs.opencv.org/4.12.0/db/d28/tutorial_cascade_classifier.html)，enhanced 是本项目既有传统二阶段方案，不是 Viola–Jones。
+方法依据为 [Viola and Jones, Robust Real-Time Face Detection, IJCV 2004](https://faculty.cc.gatech.edu/~hic/CS7616/Papers/Viola-Jones-2004.pdf)。自研实现存在粗网格特征子集、有界挖掘、独立归一化/分组等简化，不能称为原论文的完全复现。OpenCV 使用其[级联检测 API](https://docs.opencv.org/4.12.0/db/d28/tutorial_cascade_classifier.html)，enhanced 是本项目既有传统二阶段方案，不是 Viola–Jones。
 
 所有框统一为原图像素、左上角原点、零基半开 xyxy。结果保留类别、检测器和 score_type；Haar level weight、Haar 最后一级 margin、SVM 决策值不是概率，不直接跨检测器排序或融合。
 
@@ -66,7 +66,7 @@ python -m venv .venv
 .venv/Scripts/python.exe -m pip install ".[training]"
 ```
 
-训练依赖锁定 scikit-learn 1.7.2、SciPy 1.16.3、joblib 1.5.2、threadpoolctl 3.6.0；这是本工程可安装的依赖组合，不声称是旧模型原训练环境。自研 Haar 独立 PGM 核心只需标准库；其数据解码和视频适配仍使用 NumPy/OpenCV。
+训练依赖锁定 scikit-learn 1.7.2、SciPy 1.16.3、joblib 1.5.2、threadpoolctl 3.6.0；这是本工程可安装的依赖组合，不声称是旧模型原训练环境。自研 Haar 独立 PGM 核心只需标准库。数据解码和视频适配的第三方依赖属于工程接入层。
 
 macOS/Linux 将 .venv/Scripts/python.exe 替换成 .venv/bin/python。安装需网络或对应平台 wheels；摄像头及 --display 需要可用硬件/桌面。若解释器缺少 ensurepip，可用已有 pip 22.3+ 引导：
 
@@ -224,18 +224,19 @@ Web 扩展沿用前文 Python 3.11–3.13 环境。`requirements-web.lock` 另�
 
 ## 人脸 A/B/C 模型与实现对照评价
 
-兼容推理由 `src/detection/haar/opencv_compat.py` 提供，对照入口为 `src/evaluation/face_comparison.py`，资产与输入辅助位于 `src/evaluation/face_comparison_inputs.py`。从项目根目录运行，使用项目现有依赖，不接入正式检测 Pipeline。
+兼容推理由 `src/detection/haar/` 下的 `xml_cascade.py`（XML 与数值计算）、`exact_resize.py`（精确缩放）、`cascade_search.py`（级联扫描与候选框处理）提供，对照入口为 `src/evaluation/face_comparison.py`，资产与输入辅助位于 `src/evaluation/face_comparison_inputs.py`。从项目根目录运行，使用项目现有依赖，不接入正式检测 Pipeline。
 
 ### 原理与固定配置
 
 - A：OpenCV Default XML 与项目 OpenCV 适配器；scaleFactor=1.1、minNeighbors=3、minSize=24×24、不均衡直方图、原生 level_weight≥1.0；单线程、关闭 OpenCL。
-- B：`opencv_compat.py` 用标准库解析同一 XML，实现 22×22 内圈归一化、低方差拒绝、float32 特征响应/阈值/实值叶、按序累加与阶段早退。有效阶段阈值为 float32(float32(XML 阈值)−float32(1e−5))；相等取右叶，阶段和相等通过。仅支持固定的 24×24、25 级、2913 个直立特征树桩模型，不调用 OpenCV 推理。
+- B：`xml_cascade.py` 用标准库解析同一 XML，实现 22×22 内圈归一化、低方差拒绝、float32 特征响应/阈值/实值叶、按序累加与阶段早退。有效阶段阈值为 float32(float32(XML 阈值)−float32(1e−5))；相等取右叶，阶段和相等通过。仅支持固定的 24×24、25 级、2913 个直立特征树桩模型，不调用 OpenCV 推理。
 - C：加载项目自主 Haar JSON 模型，保留其全窗口标准差下限及离散 AdaBoost 语义。
-- B/C 复用 `src.detection.haar` 的特征、积分图、双线性缩放、多尺度搜索和候选框分组：scale_factor=1.25、stride=4、min_support=1、group_epsilon=0.2、max_candidates=20000，无额外分数门限；候选超限报错。分数为各自末级 margin，分组取最大分数并记录 support，均不是概率。
+- B：复用公共 Haar 特征和整数积分图；按 OpenCV 4.12.0 标量 CPU 流程进行 INTER_LINEAR_EXACT 定点缩放、float32 尺度与坐标映射、随尺度变化的扫描步长、首级拒绝额外跳步、相似框连通分组、嵌套抑制及分组后边界裁剪。scale_factor=1.1、min_neighbors=3、min_size=24×24、max_size=(0,0)；分数为末级实值叶之和（opencv_level_weight），分组保留最高拒绝级别及对应最大分数，最后过滤 score≥1.0，不调用 OpenCV 原生级联检测接口。
+- C 使用原有双线性缩放、多尺度搜索和候选框分组：scale_factor=1.25、stride=4、min_support=1、group_epsilon=0.2、max_candidates=20000，无额外分数门限；候选超限报错。分数为末级 margin，分组取最大分数并记录 support，均不是概率。
 - 三组共用整数 BGR 权重 29/150/77 灰度化、最长边 320 且不放大的输入。输出为原图零基半开像素 xyxy；输入边缘精确映至原图边缘，内部坐标按比例相乘并严格检查。
 - 使用固定划分的 100 张开发图、408 个派生框；IoU≥0.5，最大数量一对一匹配，空分母指标为 null。`smoke` 按划分顺序取前两张有框图与第一张无框图。
 
-A/B 搜索与后处理不同，B/C 模型及归一化语义不同，不能将整体差异解释为纯实现效率差异。GT 为特征点派生方框，评价属于开发评价，不与论文协议直接比较。
+A/B 使用相同 XML、搜索配置和兼容后处理；B 是参考 OpenCV 官方源码的 Python 兼容移植，不属于独立设计的课程检测算法。C 是项目自主训练与检测流程，B/C 模型、搜索和归一化语义不同，不能将整体差异解释为纯实现效率差异。GT 为特征点派生方框，评价属于开发评价，不与论文协议直接比较。
 
 ### 外部资产
 
@@ -246,7 +247,7 @@ A/B 搜索与后处理不同，B/C 模型及归一化语义不同，不能将整
 - `--split` 指定固定 `SPLIT.json`，SHA256：`4217ae5da6d2cc74dde0b860d6aeccb4c78e4460f27fa336acf0a54c0d195bbc`。需包含 `development_images`（每行有 image_id、path、sha256、boxes）及 `sources` 来源角色；程序保留文件身份、图数、框数、去重和来源隔离检查。
 - `--data-root` 为划分中相对图片路径的根目录，默认当前项目根目录；原始图片需与记录哈希一致。仅移动资产文件位置，不改写固定划分文件。
 
-模型方法依据 Viola–Jones；Default XML 署名 Rainer Lienhart，附 Intel 许可，并非 Viola/Jones 原作者权重。B 数值语义依据 OpenCV 4.12.0 的 [cascadedetect.cpp](https://github.com/opencv/opencv/blob/4.12.0/modules/objdetect/src/cascadedetect.cpp) 和 [cascadedetect.hpp](https://github.com/opencv/opencv/blob/4.12.0/modules/objdetect/src/cascadedetect.hpp)，未复制第三方完整源码。
+模型方法依据 Viola–Jones；Default XML 署名 Rainer Lienhart，附 Intel 许可，并非 Viola/Jones 原作者权重。B 数值语义依据 OpenCV 4.12.0 的 [cascadedetect.cpp](https://github.com/opencv/opencv/blob/4.12.0/modules/objdetect/src/cascadedetect.cpp) 和 [cascadedetect.hpp](https://github.com/opencv/opencv/blob/4.12.0/modules/objdetect/src/cascadedetect.hpp)，以及图像缩放的 [resize.cpp](https://github.com/opencv/opencv/blob/4.12.0/modules/imgproc/src/resize.cpp) 和 [fixedpoint.inl.hpp](https://github.com/opencv/opencv/blob/4.12.0/modules/imgproc/src/fixedpoint.inl.hpp)。Python 移植使用固定模型、标量循环及现有积分图，省略 SIMD、OpenCL、通用级联类型与并行扫描。
 
 ### 运行
 
@@ -256,9 +257,9 @@ A/B 搜索与后处理不同，B/C 模型及归一化语义不同，不能将整
 .venv/Scripts/python.exe -B -m src.evaluation.face_comparison evaluate --split data/processed/e3/SPLIT.json --model-c data/models/e3/model.json --data-root . --output data/outputs/e3
 ```
 
-将 `evaluate` 换成 `smoke` 可运行固定三图子集；添加 `--render` 输出 GT/A/B/C 拼图。两种入口均输出逐图框、分数、分数类型、support、TP/FP/FN/P/R/F1/FPPI、总体指标和逐图/均值/P95 检测耗时。B/C 计时含金字塔、积分图、级联、分组；A 含适配器及灰度三通道桥接；不含加载、公共输入准备、坐标还原和评价，不代表视频 FPS。
+将 `evaluate` 换成 `smoke` 可运行固定三图子集；添加 `--render` 输出 GT/A/B/C 拼图。两种入口均输出逐图框、分数、分数类型、support、TP/FP/FN/P/R/F1/FPPI、总体指标和逐图/均值/P95 检测耗时。B/C 计时含各自缩放、金字塔、积分图、级联及候选框处理；A 含适配器及灰度三通道桥接；不含加载、公共输入准备、坐标还原和评价，不代表视频 FPS。
 
-纯标准库 B 单张 PGM 推理（P2/P5，8 位）：
+纯标准库 B 单张 PGM 推理（P2/P5，8 位，使用相同 B 默认配置；输出 rect 为输入像素 xywh，score 为 level weight）：
 
 ```powershell
 .venv/Scripts/python.exe -B -S -m src.evaluation.face_comparison detect-b --xml .venv/Lib/site-packages/cv2/data/haarcascade_frontalface_default.xml --image data/raw/window.pgm --output data/outputs/e3_b

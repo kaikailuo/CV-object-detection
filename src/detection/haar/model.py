@@ -86,7 +86,7 @@ class CascadeModel:
             margin = score - stage.threshold
             if margin < 0:
                 return False, margin
-        return True, margin  # Last-stage margin, NOT a probability or OpenCV level weight.
+        return True, margin  # Last-stage margin, not a probability.
 
 
 def save_model(path: Path, model: CascadeModel, training: dict | None = None) -> None:

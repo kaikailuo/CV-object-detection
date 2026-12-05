@@ -40,7 +40,7 @@ class PythonHaarFaceDetector:
             raise RuntimeError("Load detector before detection")
         validate_image(image)
         height, width = image.shape[:2]
-        # Own the bytes; grayscale math is explicit and does not call cv2/NumPy ops.
+        # Own the bytes and compute grayscale explicitly with integer arithmetic.
         pixels = bytes(
             (29 * b + 150 * g + 77 * r + 128) >> 8 for row in image.tolist() for b, g, r in row
         )
@@ -65,7 +65,7 @@ class PythonHaarFaceDetector:
             "detector_id": self.detector_id,
             "model_filename": self.model_path.name,
             "model_sha256": hashlib.sha256(self.model_path.read_bytes()).hexdigest(),
-            "model_origin": "project_trained_json_not_opencv_xml",
+            "model_origin": "project_trained_json",
             "window_size": model.window_size,
             "stages": len(model.stages),
             "config": asdict(self.config),
